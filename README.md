@@ -13,21 +13,12 @@
 
 Google アカウントでログインして使います。
 
-## 使っている技術
+## 使用技術
 
 - Next.js（App Router）+ React + TypeScript
 - Material UI
 - Firebase（Firestore・Authentication）
 - dayjs、@holiday-jp/holiday_jp（日付と祝日）
-
-## 手元で動かす
-
-```bash
-npm install
-npm run dev
-```
-
-http://localhost:3000 を開く。
 
 ## 制作時期
 
