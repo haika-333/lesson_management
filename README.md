@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Lesson Manager
 
-## Getting Started
+個人で開くピアノ教室のような小さな教室向けに、生徒とレッスンの記録をまとめて管理する Web アプリです。
 
-First, run the development server:
+## できること
+
+- **今日のレッスン**：その日の予定を一覧にして、出席・欠席をつける。つけ忘れたレッスンもお知らせする
+- **生徒の管理**：名前・ふりがな・年齢・住所・入学日・レッスン曜日と時間を登録する。名前で検索、列ごとに並べかえ、退会済みにもできる
+- **レッスン回数の数え方**：年間の上限回数に対して、今年度に消化した回数を数える。単発のレッスンは数に入れないで登録できる
+- **名簿の印刷**：生徒一覧を印刷用の形で出す
+- **レッスンカレンダー**：年度と前期・後期を選んで、生徒に配るカレンダーを PDF にする。祝日も入る
+- **教室の設定**：教室名とロゴを登録して、カレンダーに載せられる
+
+Google アカウントでログインして使います。
+
+## 使っている技術
+
+- Next.js（App Router）+ React + TypeScript
+- Material UI
+- Firebase（Firestore・Authentication）
+- dayjs、@holiday-jp/holiday_jp（日付と祝日）
+
+## 手元で動かす
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+http://localhost:3000 を開く。
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## 制作時期
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+2025年1月〜
