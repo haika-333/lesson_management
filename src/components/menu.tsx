@@ -25,7 +25,8 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { useRouter } from "next/navigation";
 import { theme } from "@/library/theme";
-import { confirmLeave, hasLeaveGuard } from "@/utils/leave-guard";
+import { getLeaveMessage } from "@/utils/leave-guard";
+import { useConfirm } from "@/components/confirm-dialog";
 import { Button, useMediaQuery } from "@mui/material";
 import { auth } from "@/firebase";
 
@@ -150,9 +151,21 @@ export default function MenuBar() {
     setOpen(false);
   };
 
-  const handleNavigate = (link: string) => {
-    // 保存していない変更がある画面からは、確かめてから移る
-    if (!confirmLeave()) return;
+  const confirm = useConfirm();
+
+  // 保存していない変更がある画面からは、確かめてから離れる
+  const confirmLeave = async () => {
+    const leaveMessage = getLeaveMessage();
+    if (!leaveMessage) return true;
+    return confirm({
+      title: leaveMessage,
+      confirmLabel: "離れる",
+      cancelLabel: "とどまる",
+    });
+  };
+
+  const handleNavigate = async (link: string) => {
+    if (!(await confirmLeave())) return;
     router.push(link);
     if (isMobile) setOpen(false);
   };
@@ -255,15 +268,15 @@ export default function MenuBar() {
                 color: "inherit",
                 gap: 1,
               }}
-              onClick={() => {
+              onClick={async () => {
                 // 保存していない変更があればその確認を、なければいつもの確認を出す
-                if (
-                  hasLeaveGuard()
-                    ? confirmLeave()
-                    : confirm("ログアウトしますか？")
-                ) {
-                  auth.signOut();
-                }
+                const confirmed = getLeaveMessage()
+                  ? await confirmLeave()
+                  : await confirm({
+                      title: "ログアウトしますか？",
+                      confirmLabel: "ログアウト",
+                    });
+                if (confirmed) auth.signOut();
               }}
             >
               <LogoutIcon />

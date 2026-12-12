@@ -6,6 +6,7 @@ import { Box } from "@mui/material";
 import { useAuth } from "@/app/context/auth-context";
 import MenuBar from "@/components/menu";
 import Loading from "@/components/loading";
+import { ConfirmProvider } from "@/components/confirm-dialog";
 
 export default function ProtectedLayout({
   children,
@@ -30,15 +31,18 @@ export default function ProtectedLayout({
   }
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        minHeight: "100vh",
-        backgroundColor: "background.default",
-      }}
-    >
-      <MenuBar />
-      <main>{children}</main>
-    </Box>
+    // 確認の小窓（useConfirm）をメニューと各画面から使えるようにする
+    <ConfirmProvider>
+      <Box
+        sx={{
+          display: "flex",
+          minHeight: "100vh",
+          backgroundColor: "background.default",
+        }}
+      >
+        <MenuBar />
+        <main>{children}</main>
+      </Box>
+    </ConfirmProvider>
   );
 }

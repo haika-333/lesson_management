@@ -3,6 +3,7 @@
 import { ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import { AppDialog } from "@/components/app-dialog";
+import { useConfirm } from "@/components/confirm-dialog";
 import { CustomCheckbox } from "@/components/input";
 import { theme } from "@/library/theme";
 import { weekdayList } from "@/library/fixed-data";
@@ -50,6 +51,7 @@ export function LessonEditDialog({
   const [choice, setChoice] = useState<EditChoice>("attended");
   const [countable, setCountable] = useState(true);
   const [saving, setSaving] = useState(false);
+  const confirm = useConfirm();
   // 閉じるアニメーションの間もタイトルが消えないよう、最後に開いたレッスンを覚えておく
   const [shownLesson, setShownLesson] = useState<Lesson | null>(null);
 
@@ -67,9 +69,12 @@ export function LessonEditDialog({
   const handleSave = async () => {
     if (!shownLesson) return;
     if (choice === "delete") {
-      const confirmed = window.confirm(
-        `${shownLesson.date.format("M/D")} のレッスンを記録から削除します。よろしいですか？`,
-      );
+      const confirmed = await confirm({
+        title: `${shownLesson.date.format("M/D")} のレッスンを記録から削除しますか？`,
+        message: "削除すると元に戻せません。",
+        confirmLabel: "削除する",
+        danger: true,
+      });
       if (!confirmed) return;
     }
     setSaving(true);

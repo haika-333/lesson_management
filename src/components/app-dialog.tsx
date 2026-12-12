@@ -24,6 +24,8 @@ interface AppDialogProps {
   busy?: boolean;
   // 小窓の最大幅（既定は sm）
   maxWidth?: Breakpoint;
+  // 削除など取り返しのつかない操作のとき、右のボタンを赤くする
+  primaryDanger?: boolean;
 }
 
 const ACTION_BUTTON_SX = { minWidth: { sm: 140 } };
@@ -38,6 +40,7 @@ export function AppDialog({
   onClose,
   busy = false,
   maxWidth = "sm",
+  primaryDanger = false,
   children,
 }: PropsWithChildren<AppDialogProps>) {
   return (
@@ -51,7 +54,12 @@ export function AppDialog({
       >
         {title}
       </DialogTitle>
-      <DialogContent sx={{ display: "grid", gap: 2 }}>{children}</DialogContent>
+      {/* 中身がない確認だけの小窓では、タイトルの下に余白を作らない */}
+      {children && (
+        <DialogContent sx={{ display: "grid", gap: 2 }}>
+          {children}
+        </DialogContent>
+      )}
       <DialogActions
         disableSpacing
         sx={{
@@ -69,7 +77,15 @@ export function AppDialog({
           label={primaryLabel}
           disabled={busy}
           onClick={onPrimary}
-          sx={ACTION_BUTTON_SX}
+          sx={
+            primaryDanger
+              ? {
+                  ...ACTION_BUTTON_SX,
+                  backgroundColor: theme.palette.error.main,
+                  "&:hover": { backgroundColor: theme.palette.error.dark },
+                }
+              : ACTION_BUTTON_SX
+          }
         />
       </DialogActions>
     </Dialog>

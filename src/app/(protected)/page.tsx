@@ -27,6 +27,7 @@ import { LoadingBlock } from "@/components/loading";
 import { useAuth } from "@/app/context/auth-context";
 import CustomTableCell from "@/components/table-cell";
 import { Notice } from "@/components/notice";
+import { useConfirm } from "@/components/confirm-dialog";
 import {
   countConsumed,
   getContractYearRange,
@@ -52,6 +53,7 @@ export default function Home() {
   // データが届くまでは「ありません」と出さずに読み込み中を出す
   const [studentsLoaded, setStudentsLoaded] = useState(false);
   const [lessonsLoaded, setLessonsLoaded] = useState(false);
+  const confirm = useConfirm();
   const [saveFailed, setSaveFailed] = useState(false); //出欠の保存に失敗したことを知らせる
   // スマホでは表が横にはみ出して出欠ボタンが隠れるので、1レッスン1枚のカードで並べる
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
@@ -145,7 +147,11 @@ export default function Home() {
   const updateStatus = useCallback(
     async (lessonId: string, status: LessonStatus, confirmMessage?: string) => {
       if (!user) return;
-      if (confirmMessage && !window.confirm(confirmMessage)) return;
+      if (
+        confirmMessage &&
+        !(await confirm({ title: confirmMessage, confirmLabel: "取り消す" }))
+      )
+        return;
       try {
         await updateDoc(doc(db, "users", user.uid, "lessons", lessonId), {
           status,
@@ -154,7 +160,7 @@ export default function Home() {
         setSaveFailed(true);
       }
     },
-    [user],
+    [user, confirm],
   );
 
   // 出欠ボタン（つけ済みなら状態と取り消し）。表の行とスマホのカードで共通に使う

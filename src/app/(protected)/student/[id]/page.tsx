@@ -50,6 +50,7 @@ import {
   type LessonStatus,
 } from "@/utils/lesson";
 import { setLeaveGuard } from "@/utils/leave-guard";
+import { useConfirm } from "@/components/confirm-dialog";
 import { getCurrentTermEndDate } from "@/utils/calendar";
 
 const DATE_INPUT_FORMAT = "YYYY-MM-DD";
@@ -232,6 +233,10 @@ export default function StudentId() {
     });
   }, [student, savedStudent, lessons, scheduledDraft]);
 
+  const confirm = useConfirm();
+  // 戻るボタンの受け口は一度だけ登録するので、確認の関数は ref から呼ぶ
+  const confirmRef = useRef(confirm);
+  confirmRef.current = confirm;
   const hasUnsavedRef = useRef(false);
   hasUnsavedRef.current = hasUnsavedChanges;
   const isLeavingRef = useRef(false); //確認を済ませて画面を離れている途中
@@ -256,16 +261,26 @@ export default function StudentId() {
   }, [hasUnsavedChanges]);
 
   useEffect(() => {
-    const handlePopState = () => {
+    const handlePopState = async () => {
       if (!historyGuardPushedRef.current || isLeavingRef.current) return;
-      // 目印のぶん戻っただけ。変更がないか、離れてよいと答えたら、もう1つ戻って前の画面へ移る
-      if (!hasUnsavedRef.current || window.confirm(LEAVE_MESSAGE)) {
+      // 目印のぶん戻っただけ。変更がなければ、もう1つ戻って前の画面へ移る
+      if (!hasUnsavedRef.current) {
         isLeavingRef.current = true;
         window.history.back();
         return;
       }
-      // とどまるなら目印を積み直す
+      // 答えを待つあいだもこの画面にとどまるよう、目印を積み直してから確かめる
       window.history.pushState(window.history.state, "", window.location.href);
+      const confirmed = await confirmRef.current({
+        title: LEAVE_MESSAGE,
+        confirmLabel: "離れる",
+        cancelLabel: "とどまる",
+      });
+      if (confirmed) {
+        isLeavingRef.current = true;
+        // 積み直した目印と、もとの目印のぶんを合わせて戻る
+        window.history.go(-2);
+      }
     };
     window.addEventListener("popstate", handlePopState);
     return () => {

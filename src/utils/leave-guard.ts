@@ -6,8 +6,5 @@ export const setLeaveGuard = (message: string | null) => {
   leaveMessage = message;
 };
 
-// 離れてよければ true。保存していない変更があるときは確認を出し、その答えを返す
-export const confirmLeave = (): boolean =>
-  leaveMessage === null || window.confirm(leaveMessage);
-
-export const hasLeaveGuard = (): boolean => leaveMessage !== null;
+// 保存していない変更があれば、その確認の文言を返す（なければ null）
+export const getLeaveMessage = (): string | null => leaveMessage;
