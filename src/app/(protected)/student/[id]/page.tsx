@@ -58,10 +58,34 @@ const LEAVE_MESSAGE =
   "保存していない変更があります。保存せずにこの画面を離れますか？";
 
 // カレンダーの日付の見た目。色はレッスンの種類（通常＝チャコール／単発＝ゴールド）、
-// 輪だけか塗りつぶしかは状態（輪＝これからの予定／塗り＝出席）で分ける。欠席はグレーの塗りに取り消し線
+// 輪だけか塗りつぶしかは状態（輪＝これからの予定／塗り＝出席）で分ける。欠席は丸と同じ大きさの ×
 type DayMark = "scheduled" | "attended" | "absent";
 
-function getDayMarkStyle(mark: DayMark, countable: boolean) {
+interface DayMarkStyle {
+  backgroundColor: string;
+  color: string;
+  border: string;
+  // 欠席の × だけが持つ
+  backgroundImage?: string;
+  backgroundSize?: string;
+  backgroundPosition?: string;
+  backgroundRepeat?: string;
+}
+
+// 丸と同じ大きさの × を、斜めの線2本の背景画像で描く（数字はその上に出る）
+function crossMark(color: string) {
+  const line = (angle: string) =>
+    `linear-gradient(${angle}, transparent calc(50% - 1.75px), ${color} calc(50% - 1.75px), ${color} calc(50% + 1.75px), transparent calc(50% + 1.75px))`;
+  return {
+    backgroundImage: `${line("45deg")}, ${line("-45deg")}`,
+    // 丸の内側に収まるよう、四隅まで伸ばさず少し縮める
+    backgroundSize: "72% 72%",
+    backgroundPosition: "center",
+    backgroundRepeat: "no-repeat",
+  };
+}
+
+function getDayMarkStyle(mark: DayMark, countable: boolean): DayMarkStyle {
   const kindColor = countable
     ? theme.palette.primary.main
     : theme.palette.secondary.main;
@@ -82,10 +106,10 @@ function getDayMarkStyle(mark: DayMark, countable: boolean) {
     };
   }
   return {
-    backgroundColor: theme.palette.primary.light,
-    color: theme.palette.text.secondary,
-    textDecoration: "line-through",
-    border: `2px solid ${countable ? theme.palette.primary.light : kindColor}`,
+    backgroundColor: "transparent",
+    color: theme.palette.text.primary,
+    border: "2px solid transparent",
+    ...crossMark(kindColor),
   };
 }
 
@@ -566,18 +590,15 @@ export default function StudentId() {
           } !important`,
           color: `${markStyle?.color ?? theme.palette.text.primary} !important`,
           border: markStyle ? `${markStyle.border} !important` : undefined,
-          textDecoration:
-            markStyle && "textDecoration" in markStyle
-              ? markStyle.textDecoration
-              : undefined,
+          // 欠席の ×
+          backgroundImage: markStyle?.backgroundImage,
+          backgroundSize: markStyle?.backgroundSize,
+          backgroundPosition: markStyle?.backgroundPosition,
+          backgroundRepeat: markStyle?.backgroundRepeat,
           // MUI は今日を輪で囲むが、予定の輪と見分けがつかないので、今日は下線とゴールドの文字で表す
           "&.MuiPickersDay-today": {
             borderColor: markStyle ? undefined : "transparent !important",
-            // 欠席の取り消し線は残したまま下線を足す
-            textDecoration:
-              markStyle && "textDecoration" in markStyle
-                ? "underline line-through"
-                : "underline",
+            textDecoration: "underline",
             textUnderlineOffset: "3px",
             color: markStyle
               ? undefined
