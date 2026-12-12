@@ -14,7 +14,7 @@ export default function CustomTableCell({
   const defaultSx: SxProps<Theme> = {
     textAlign: "center",
     fontFamily: theme.typography.fontFamily,
-    fontSize: "16px",
+    fontSize: { xs: "14px", sm: "16px" },
     fontWeight: 600,
   };
 

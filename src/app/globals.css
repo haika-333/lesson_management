@@ -24,3 +24,15 @@ main {
     padding-right: 16px;
   }
 }
+
+/* スマホでは文字を一回り小さくする（MUI の rem 指定の文字・余白がまとめて小さくなる） */
+@media (max-width: 599px) {
+  html {
+    font-size: 14px;
+  }
+  main {
+    padding-top: 24px;
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+}

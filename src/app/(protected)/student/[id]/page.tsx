@@ -14,6 +14,9 @@ import {
   where,
   getDocs,
   writeBatch,
+  updateDoc,
+  deleteDoc,
+  addDoc,
 } from "firebase/firestore";
 import { CardTitle, SectionTitle } from "@/components/title";
 import { notFound, useParams, useRouter } from "next/navigation";
@@ -24,6 +27,8 @@ import {
   PickersDay,
 } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
+import { jaJP } from "@mui/x-date-pickers/locales";
+import "dayjs/locale/ja";
 import { MainBtn, SubBtn } from "@/components/button";
 import { theme } from "@/library/theme";
 import {
@@ -32,6 +37,7 @@ import {
   CustomTextField,
 } from "@/components/input";
 import { Notice } from "@/components/notice";
+import { LessonEditDialog } from "@/components/lesson-edit-dialog";
 import { prefList, weekdayList } from "@/library/fixed-data";
 import { useAuth } from "@/app/context/auth-context";
 import {
@@ -41,12 +47,53 @@ import {
   listWeekdayDates,
   toLesson,
   type Lesson,
+  type LessonStatus,
 } from "@/utils/lesson";
 import { getCurrentTermEndDate } from "@/utils/calendar";
 
 const DATE_INPUT_FORMAT = "YYYY-MM-DD";
 
-function LegendItem({ color, label }: { color: string; label: string }) {
+// カレンダーの日付の見た目。色はレッスンの種類（通常＝チャコール／単発＝ゴールド）、
+// 輪だけか塗りつぶしかは状態（輪＝これからの予定／塗り＝出席）で分ける。欠席はグレーの塗りに取り消し線
+type DayMark = "scheduled" | "attended" | "absent";
+
+function getDayMarkStyle(mark: DayMark, countable: boolean) {
+  const kindColor = countable
+    ? theme.palette.primary.main
+    : theme.palette.secondary.main;
+  if (mark === "scheduled") {
+    return {
+      backgroundColor: theme.palette.background.paper,
+      color: countable
+        ? theme.palette.primary.main
+        : theme.palette.secondary.dark,
+      border: `2px solid ${kindColor}`,
+    };
+  }
+  if (mark === "attended") {
+    return {
+      backgroundColor: kindColor,
+      color: countable ? "#fff" : theme.palette.text.primary,
+      border: `2px solid ${kindColor}`,
+    };
+  }
+  return {
+    backgroundColor: theme.palette.primary.light,
+    color: theme.palette.text.secondary,
+    textDecoration: "line-through",
+    border: `2px solid ${countable ? theme.palette.primary.light : kindColor}`,
+  };
+}
+
+function LegendItem({
+  mark,
+  countable,
+  label,
+}: {
+  mark: DayMark;
+  countable: boolean;
+  label: string;
+}) {
   return (
     <Box
       component="span"
@@ -55,10 +102,11 @@ function LegendItem({ color, label }: { color: string; label: string }) {
       <Box
         component="span"
         sx={{
-          width: 14,
-          height: 14,
+          width: 16,
+          height: 16,
           borderRadius: "50%",
-          backgroundColor: color,
+          boxSizing: "border-box",
+          ...getDayMarkStyle(mark, countable),
         }}
       />
       {label}
@@ -101,6 +149,7 @@ export default function StudentId() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState("");
+  const [editingLesson, setEditingLesson] = useState<Lesson | null>(null); //修正の小窓で開いているレッスン
   const [isNotFound, setIsNotFound] = useState(false);
 
   useEffect(() => {
@@ -255,13 +304,31 @@ export default function StudentId() {
 
   const handleCalendar = (day: Dayjs) => {
     const startOfToday = dayjs().startOf("day");
-    // 過去日は予定にできない
-    if (day.isBefore(startOfToday, "day")) return;
-    // 既に出席/欠席が登録済みの日は変更できない
-    const consumedOnDay = lessons.some(
-      (l) => COUNTED_STATUSES.includes(l.status) && l.date.isSame(day, "day")
-    );
-    if (consumedOnDay) return;
+    // 出欠済みの日と、出欠をつけ忘れた過去の日は、押すと修正の小窓を開く
+    const lessonOnDay = lessons.find((l) => l.date.isSame(day, "day"));
+    if (
+      lessonOnDay &&
+      (COUNTED_STATUSES.includes(lessonOnDay.status) ||
+        day.isBefore(startOfToday, "day"))
+    ) {
+      setEditingLesson(lessonOnDay);
+      return;
+    }
+    if (day.isBefore(startOfToday, "day")) {
+      // 記録のない過去の日は、新しく記録する形で小窓を開く（生徒を保存する前は記録先がないので開かない）
+      if (id === "0") return;
+      setEditingLesson({
+        id: "",
+        studentId: id,
+        date: day
+          .startOf("day")
+          .hour(Number(student.hour) || 0)
+          .minute(Number(student.minute) || 0),
+        status: "attended",
+        countable: !singleMode,
+      });
+      return;
+    }
 
     setScheduledDraft((prev) => {
       const exists = prev.some((d) => d.date.isSame(day, "day"));
@@ -298,25 +365,76 @@ export default function StudentId() {
     setSnackbarOpen(true);
   };
 
+  // 修正の小窓で直した内容をその場で記録に反映し、画面の状態もそろえる
+  const saveLessonEdit = async (status: LessonStatus, countable: boolean) => {
+    if (!user || !editingLesson) return;
+    const target = editingLesson;
+    if (target.id === "") {
+      const created = await addDoc(collection(db, "users", user.uid, "lessons"), {
+        studentId: target.studentId,
+        date: Timestamp.fromDate(target.date.toDate()),
+        status,
+        countable,
+      });
+      setLessons((prev) => [
+        ...prev,
+        { ...target, id: created.id, status, countable },
+      ]);
+      setNoticeMessage("レッスンを記録しました");
+      setSnackbarOpen(true);
+      return;
+    }
+    await updateDoc(doc(db, "users", user.uid, "lessons", target.id), {
+      status,
+      countable,
+    });
+    setLessons((prev) =>
+      prev.map((l) => (l.id === target.id ? { ...l, status, countable } : l))
+    );
+    // 予定（下書き）は「まだつけていない」レッスンだけを持つ。保存ボタンで消されたり二重に作られたりしないようにそろえる
+    setScheduledDraft((prev) => {
+      const others = prev.filter((d) => !d.date.isSame(target.date, "day"));
+      return status === "scheduled"
+        ? [...others, { date: target.date, countable }]
+        : others;
+    });
+    setNoticeMessage("レッスンの記録を直しました");
+    setSnackbarOpen(true);
+  };
+
+  const deleteLesson = async () => {
+    if (!user || !editingLesson) return;
+    const target = editingLesson;
+    await deleteDoc(doc(db, "users", user.uid, "lessons", target.id));
+    setLessons((prev) => prev.filter((l) => l.id !== target.id));
+    setScheduledDraft((prev) =>
+      prev.filter((d) => !d.date.isSame(target.date, "day"))
+    );
+    setNoticeMessage("レッスンを削除しました");
+    setSnackbarOpen(true);
+  };
+
   //スケジュール・出欠をハイライト
   const CustomDay = (props: { day: Dayjs }) => {
     const { day, ...other } = props;
 
     const draftEntry = scheduledDraft.find((d) => d.date.isSame(day, "day"));
-    const isScheduled = !!draftEntry;
     const attendedLesson = lessons.find(
       (l) => l.status === "attended" && l.date.isSame(day, "day")
     );
     const absentLesson = lessons.find(
       (l) => l.status === "absent" && l.date.isSame(day, "day")
     );
-    const isAttended = !!attendedLesson;
-    const isAbsent = !!absentLesson;
-    // 単発（年間カウント外）レッスン
-    const isSingle =
-      (draftEntry && !draftEntry.countable) ||
-      (attendedLesson && !attendedLesson.countable) ||
-      (absentLesson && !absentLesson.countable);
+    // 出欠済みを優先し、なければ予定（下書き）を見る
+    const markLesson = attendedLesson ?? absentLesson;
+    const markStyle = markLesson
+      ? getDayMarkStyle(
+          markLesson.status === "attended" ? "attended" : "absent",
+          markLesson.countable
+        )
+      : draftEntry
+      ? getDayMarkStyle("scheduled", draftEntry.countable)
+      : null;
 
     return (
       <PickersDay
@@ -330,20 +448,27 @@ export default function StudentId() {
         sx={{
           fontFamily: theme.typography.fontFamily,
           fontWeight: "700 !important",
-          backgroundColor: isAttended
-            ? `${theme.palette.primary.light} !important`
-            : isScheduled
-            ? draftEntry?.countable
-              ? `${theme.palette.primary.main} !important`
-              : `${theme.palette.secondary.main} !important`
-            : "transparent !important",
-          color: "black !important",
           borderRadius: "50%",
-          border: isSingle
-            ? `2px dashed ${theme.palette.secondary.dark} !important`
-            : isAbsent
-            ? `1px dotted ${theme.palette.primary.main} !important`
-            : undefined,
+          boxSizing: "border-box",
+          // MUI の選択中・ホバーの色より優先させるため !important を付ける
+          backgroundColor: `${
+            markStyle?.backgroundColor ?? "transparent"
+          } !important`,
+          color: `${markStyle?.color ?? theme.palette.text.primary} !important`,
+          border: markStyle ? `${markStyle.border} !important` : undefined,
+          textDecoration:
+            markStyle && "textDecoration" in markStyle
+              ? markStyle.textDecoration
+              : undefined,
+          // MUI は今日を輪で囲むが、予定の輪と見分けがつかないので、今日は下線とゴールドの文字で表す
+          "&.MuiPickersDay-today": {
+            borderColor: markStyle ? undefined : "transparent !important",
+            textDecoration: "underline",
+            textUnderlineOffset: "3px",
+            color: markStyle
+              ? undefined
+              : `${theme.palette.secondary.dark} !important`,
+          },
         }}
         onClick={() => handleCalendar(day)}
       />
@@ -671,16 +796,23 @@ export default function StudentId() {
             <Box
               sx={{
                 display: "flex",
-                alignItems: "center",
+                flexWrap: "wrap",
+                alignItems: "baseline",
+                columnGap: 1,
                 padding: 2,
+                marginBottom: 3,
+                borderRadius: 2,
                 backgroundColor: theme.palette.primary.light,
-                fontSize: 40,
+                fontSize: { xs: 28, sm: 40 },
               }}
             >
-              <Box sx={{ fontWeight: "bold" }}>
+              <Box sx={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
                 {consumed} / {student.maxCount} 回
               </Box>
-              <Box component="span" sx={{ fontSize: 20, marginLeft: 1 }}>
+              <Box
+                component="span"
+                sx={{ fontSize: { xs: 14, sm: 20 }, whiteSpace: "nowrap" }}
+              >
                 （{contractRange.start.format("YYYY/MM/DD")}〜
                 {contractRange.end.subtract(1, "day").format("YYYY/MM/DD")}）
               </Box>
@@ -723,31 +855,27 @@ export default function StudentId() {
             color: "#666",
           }}
         >
-          <LegendItem color={theme.palette.primary.main} label="予定" />
-          <LegendItem color={theme.palette.secondary.main} label="単発予定" />
-          <LegendItem color={theme.palette.primary.light} label="出席" />
-          <Box
-            component="span"
-            sx={{ display: "flex", alignItems: "center", gap: 0.5 }}
-          >
-            <Box
-              component="span"
-              sx={{
-                width: 14,
-                height: 14,
-                borderRadius: "50%",
-                border: `1px dotted ${theme.palette.primary.main}`,
-              }}
-            />
-            欠席
-          </Box>
+          <LegendItem mark="scheduled" countable label="予定" />
+          <LegendItem mark="scheduled" countable={false} label="単発予定" />
+          <LegendItem mark="attended" countable label="出席" />
+          <LegendItem mark="attended" countable={false} label="単発で出席" />
+          <LegendItem mark="absent" countable label="欠席" />
         </Box>
-        <LocalizationProvider dateAdapter={AdapterDayjs}>
+        {/* 見出しを「2026年12月」、曜日を「日 月 火…」と日本語で出す */}
+        <LocalizationProvider
+          dateAdapter={AdapterDayjs}
+          adapterLocale="ja"
+          localeText={
+            jaJP.components.MuiLocalizationProvider.defaultProps.localeText
+          }
+        >
           <DateCalendar
             value={selectedDate}
             onChange={(newValue) => setSelectedDate(newValue)}
             slots={{ day: (dayProps) => <CustomDay {...dayProps} /> }}
-            sx={{ margin: 0 }}
+            slotProps={{ calendarHeader: { format: "YYYY年M月" } }}
+            // スマホでは決まった幅（320px）だと枠からはみ出して右に寄るので、枠いっぱいにして中央に置く
+            sx={{ margin: 0, width: "100%", maxWidth: 320 }}
           />
         </LocalizationProvider>
         <Divider />
@@ -778,6 +906,12 @@ export default function StudentId() {
       >
         <MainBtn label="保存" sx={{ width: 160 }} onClick={registData} />
       </Box>
+      <LessonEditDialog
+        lesson={editingLesson}
+        onClose={() => setEditingLesson(null)}
+        onSave={saveLessonEdit}
+        onDelete={deleteLesson}
+      />
       <Notice
         open={snackbarOpen}
         message={noticeMessage}

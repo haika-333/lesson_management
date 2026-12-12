@@ -9,7 +9,7 @@ export function CardTitle({ label }: CardTitleProps) {
   return (
     <Typography
       sx={{
-        fontSize: "22px",
+        fontSize: { xs: "18px", sm: "22px" },
         fontWeight: "bold",
         mb: 2,
         fontFamily: theme.typography.fontFamily,

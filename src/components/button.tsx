@@ -12,7 +12,7 @@ export function MainBtn({ label, sx, disabled, onClick }: BtnProps) {
   const defaultSx: SxProps<Theme> = {
     backgroundColor: theme.palette.primary.main,
     color: "#fff",
-    padding: "12px 16px",
+    padding: { xs: "8px 14px", sm: "12px 16px" },
     borderRadius: "20px",
     fontWeight: 600,
     fontFamily: theme.typography.fontFamily,
@@ -40,7 +40,7 @@ export function SubBtn({ label, sx, disabled, onClick }: BtnProps) {
   const defaultSx: SxProps<Theme> = {
     backgroundColor: "#fff",
     color: theme.palette.secondary.dark,
-    padding: "12px 16px",
+    padding: { xs: "8px 14px", sm: "12px 16px" },
     borderRadius: "20px",
     border: `1.5px solid ${theme.palette.secondary.dark}`,
     fontWeight: 600,
