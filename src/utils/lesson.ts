@@ -26,6 +26,11 @@ export function getContractYearRange(
   startDate: Dayjs,
   now: Dayjs = dayjs()
 ): ContractYearRange {
+  // カウント開始日より前は、開始日から1年を範囲にする（開始日までは消化0になる）
+  if (now.isBefore(startDate, "day")) {
+    const start = startDate.startOf("day");
+    return { start, end: start.add(1, "year") };
+  }
   const anniversary = startDate.year(now.year()).startOf("day");
   const start = anniversary.isAfter(now, "day")
     ? anniversary.subtract(1, "year")

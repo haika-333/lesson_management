@@ -10,6 +10,7 @@ import { MainBtn, SubBtn } from "@/components/button";
 import { CustomTextField } from "@/components/input";
 import { Notice } from "@/components/notice";
 import { theme } from "@/library/theme";
+import { LoadingBlock } from "@/components/loading";
 import { useAuth } from "@/app/context/auth-context";
 
 const LOGO_MAX_SIZE = 256;
@@ -58,16 +59,24 @@ export default function Settings() {
   const [logoProcessing, setLogoProcessing] = useState(false);
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false); //保存に失敗したか（Notice の出し分け）
+  // 保存済みの値が届く前に打った文字が上書きされないよう、届くまでは入力欄を出さない
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   useEffect(() => {
     if (!user) return;
     const fetchSettings = async () => {
-      const docRef = doc(db, "users", user.uid);
-      const docSnap = await getDoc(docRef);
-      if (docSnap.exists()) {
-        const data = docSnap.data();
-        setClassroomName(data.classroomName ?? "");
-        setLogoDataUrl(data.logoDataUrl ?? "");
+      try {
+        const docRef = doc(db, "users", user.uid);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setClassroomName(data.classroomName ?? "");
+          setLogoDataUrl(data.logoDataUrl ?? "");
+        }
+      } finally {
+        // 読み込みに失敗しても入力できるようにする
+        setSettingsLoaded(true);
       }
     };
     fetchSettings();
@@ -122,11 +131,26 @@ export default function Settings() {
         },
         { merge: true }
       );
-      setSnackbarOpen(true);
+      setSaveFailed(false);
+    } catch {
+      // 通信が切れている・権限で弾かれたなどで保存できなかったことを知らせる
+      setSaveFailed(true);
     } finally {
+      setSnackbarOpen(true);
       setSaving(false);
     }
   };
+
+  if (!settingsLoaded) {
+    return (
+      <Box sx={{ width: "100%" }}>
+        <Panel sx={{ display: "grid" }}>
+          <CardTitle label="教室設定" />
+          <LoadingBlock />
+        </Panel>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ width: "100%" }}>
@@ -193,8 +217,8 @@ export default function Settings() {
                 logoProcessing
                   ? "処理中..."
                   : logoDataUrl
-                  ? "画像を変更"
-                  : "画像を選択"
+                    ? "画像を変更"
+                    : "画像を選択"
               }
               onClick={() => fileInputRef.current?.click()}
             />
@@ -221,13 +245,19 @@ export default function Settings() {
       >
         <MainBtn
           label={saving ? "保存中..." : "保存"}
+          disabled={saving}
           sx={{ width: 160 }}
           onClick={handleSave}
         />
       </Box>
       <Notice
         open={snackbarOpen}
-        message="保存しました"
+        message={
+          saveFailed
+            ? "保存できませんでした。通信を確かめて、もう一度押してください"
+            : "保存しました"
+        }
+        severity={saveFailed ? "error" : "success"}
         onClose={() => setSnackbarOpen(false)}
       />
     </Box>

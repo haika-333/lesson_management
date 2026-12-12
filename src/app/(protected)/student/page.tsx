@@ -19,6 +19,7 @@ import { MainBtn, SubBtn } from "@/components/button";
 import { useRouter } from "next/navigation";
 import dayjs, { Dayjs } from "dayjs";
 import { theme } from "@/library/theme";
+import { LoadingBlock } from "@/components/loading";
 import { useAuth } from "@/app/context/auth-context";
 import CustomTableCell, { SortableTableCell } from "@/components/table-cell";
 import { CustomTextField } from "@/components/input";
@@ -67,6 +68,7 @@ export default function Student() {
   const router = useRouter();
   const [students, setStudents] = useState<Doc[]>([]);
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [studentsLoaded, setStudentsLoaded] = useState(false); //届くまでは「登録されていません」と出さない
   const [searchQuery, setSearchQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("name");
   const [sortOrder, setSortOrder] = useState<SortOrder>("asc");
@@ -176,6 +178,7 @@ export default function Student() {
           };
         });
         setStudents(fetchedStudents);
+        setStudentsLoaded(true);
       }
     );
 
@@ -313,7 +316,8 @@ export default function Student() {
             </TableBody>
           </Table>
         </TableContainer>
-        {displayStudents.length === 0 && (
+        {!studentsLoaded && <LoadingBlock />}
+        {studentsLoaded && displayStudents.length === 0 && (
           <Typography
             sx={{
               textAlign: "center",

@@ -119,6 +119,7 @@ export default function CalendarPage() {
   const [includeLogo, setIncludeLogo] = useState(true);
   const [classroomName, setClassroomName] = useState("");
   const [logoDataUrl, setLogoDataUrl] = useState("");
+  const [settingsLoaded, setSettingsLoaded] = useState(false); //届くまでは「教室設定で登録できます」と出さない
 
   useEffect(() => {
     if (!user) return;
@@ -130,6 +131,7 @@ export default function CalendarPage() {
         setClassroomName(data.classroomName ?? "");
         setLogoDataUrl(data.logoDataUrl ?? "");
       }
+      setSettingsLoaded(true);
     };
     fetchSettings();
   }, [user]);
@@ -217,7 +219,7 @@ export default function CalendarPage() {
             }}
           />
         </Box>
-        {(!classroomName || !logoDataUrl) && (
+        {settingsLoaded && (!classroomName || !logoDataUrl) && (
           <Typography
             sx={{
               fontSize: "0.85rem",

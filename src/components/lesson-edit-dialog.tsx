@@ -27,8 +27,9 @@ interface LessonEditDialogProps {
   // null のときは閉じている。id が空のレッスンは、まだ記録のない日に新しく記録する形で開く
   lesson: Lesson | null;
   onClose: () => void;
-  onSave: (status: LessonStatus, countable: boolean) => Promise<void>;
-  onDelete: () => Promise<void>;
+  // 保存・削除できたら true を返す。false のときは小窓を開いたままにする（失敗の知らせは呼び出し側が出す）
+  onSave: (status: LessonStatus, countable: boolean) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
 }
 
 function formatLessonTitle(lesson: Lesson): string {
@@ -73,12 +74,11 @@ export function LessonEditDialog({
     }
     setSaving(true);
     try {
-      if (choice === "delete") {
-        await onDelete();
-      } else {
-        await onSave(choice, countable);
-      }
-      onClose();
+      const succeeded =
+        choice === "delete"
+          ? await onDelete()
+          : await onSave(choice, countable);
+      if (succeeded) onClose();
     } finally {
       setSaving(false);
     }

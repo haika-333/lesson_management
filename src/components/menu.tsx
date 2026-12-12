@@ -25,6 +25,7 @@ import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { useRouter } from "next/navigation";
 import { theme } from "@/library/theme";
+import { confirmLeave, hasLeaveGuard } from "@/utils/leave-guard";
 import { Button, useMediaQuery } from "@mui/material";
 import { auth } from "@/firebase";
 
@@ -150,6 +151,8 @@ export default function MenuBar() {
   };
 
   const handleNavigate = (link: string) => {
+    // 保存していない変更がある画面からは、確かめてから移る
+    if (!confirmLeave()) return;
     router.push(link);
     if (isMobile) setOpen(false);
   };
@@ -253,7 +256,12 @@ export default function MenuBar() {
                 gap: 1,
               }}
               onClick={() => {
-                if (confirm("ログアウトしますか？")) {
+                // 保存していない変更があればその確認を、なければいつもの確認を出す
+                if (
+                  hasLeaveGuard()
+                    ? confirmLeave()
+                    : confirm("ログアウトしますか？")
+                ) {
                   auth.signOut();
                 }
               }}

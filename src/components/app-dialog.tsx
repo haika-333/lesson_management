@@ -20,7 +20,7 @@ interface AppDialogProps {
   // 左下のボタン（既定は「やめる」）。押すと閉じる
   cancelLabel?: string;
   onClose: () => void;
-  // 保存中などで、ボタンを押せなくする
+  // 保存中は右のボタンを押せなくする（通信が止まっても閉じられるよう、やめるは押せるままにする）
   busy?: boolean;
   // 小窓の最大幅（既定は sm）
   maxWidth?: Breakpoint;
@@ -41,12 +41,7 @@ export function AppDialog({
   children,
 }: PropsWithChildren<AppDialogProps>) {
   return (
-    <Dialog
-      open={open}
-      onClose={busy ? undefined : onClose}
-      fullWidth
-      maxWidth={maxWidth}
-    >
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth={maxWidth}>
       <DialogTitle
         sx={{
           fontFamily: theme.typography.fontFamily,
@@ -69,12 +64,7 @@ export function AppDialog({
         }}
       >
         {/* 広い画面では、幅をそろえて目立たせる */}
-        <SubBtn
-          label={cancelLabel}
-          disabled={busy}
-          onClick={onClose}
-          sx={ACTION_BUTTON_SX}
-        />
+        <SubBtn label={cancelLabel} onClick={onClose} sx={ACTION_BUTTON_SX} />
         <MainBtn
           label={primaryLabel}
           disabled={busy}

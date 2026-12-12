@@ -3,7 +3,7 @@
 import Panel from "@/components/panel";
 import { Box, Divider, Typography } from "@mui/material";
 import { db } from "@/firebase";
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
   doc,
   getDoc,
@@ -49,9 +49,12 @@ import {
   type Lesson,
   type LessonStatus,
 } from "@/utils/lesson";
+import { setLeaveGuard } from "@/utils/leave-guard";
 import { getCurrentTermEndDate } from "@/utils/calendar";
 
 const DATE_INPUT_FORMAT = "YYYY-MM-DD";
+const LEAVE_MESSAGE =
+  "保存していない変更があります。保存せずにこの画面を離れますか？";
 
 // カレンダーの日付の見た目。色はレッスンの種類（通常＝チャコール／単発＝ゴールド）、
 // 輪だけか塗りつぶしかは状態（輪＝これからの予定／塗り＝出席）で分ける。欠席はグレーの塗りに取り消し線
@@ -121,7 +124,7 @@ export default function StudentId() {
   const router = useRouter();
   // 日付入力欄の値は端末の時刻帯（日本時間）の日付にする。toISOString は UTC になり1日ずれるため使わない
   const defaultDate = dayjs().format(DATE_INPUT_FORMAT);
-  const [student, setStudent] = useState<DocumentData>({
+  const emptyStudent: DocumentData = {
     lastName: "",
     firstName: "",
     lastNameKana: "",
@@ -139,7 +142,9 @@ export default function StudentId() {
     street: "",
     building: "",
     isWithdrawn: false,
-  });
+  };
+  const [student, setStudent] = useState<DocumentData>(emptyStudent);
+  const [savedStudent, setSavedStudent] = useState<DocumentData>(emptyStudent); //最後に読み込んだ（保存済みの）入力内容。変更があるかを見るために持つ
   const [selectedDate, setSelectedDate] = useState<Dayjs | null>(null); //カレンダーで選択した値
   const [lessons, setLessons] = useState<Lesson[]>([]); //この生徒の既存レッスン
   const [scheduledDraft, setScheduledDraft] = useState<
@@ -149,6 +154,10 @@ export default function StudentId() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [noticeMessage, setNoticeMessage] = useState("");
+  const [noticeSeverity, setNoticeSeverity] = useState<"success" | "error">(
+    "success"
+  );
+  const [saving, setSaving] = useState(false); //保存中（二度押しを防ぐ）
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null); //修正の小窓で開いているレッスン
   const [isNotFound, setIsNotFound] = useState(false);
 
@@ -164,7 +173,7 @@ export default function StudentId() {
         return;
       }
       const data = docSnap.data();
-      setStudent({
+      const loadedStudent: DocumentData = {
         lastName: data.lastName ?? "",
         firstName: data.firstName ?? "",
         lastNameKana: data.lastNameKana ?? "",
@@ -176,8 +185,8 @@ export default function StudentId() {
         countStartDate: data.countStartDate
           ? dayjs(data.countStartDate.toDate()).format(DATE_INPUT_FORMAT)
           : data.startDate
-          ? dayjs(data.startDate.toDate()).format(DATE_INPUT_FORMAT)
-          : defaultDate,
+            ? dayjs(data.startDate.toDate()).format(DATE_INPUT_FORMAT)
+            : defaultDate,
         maxCount: data.maxCount ?? 0,
         dayOfWeek: data.dayOfWeek ?? 0,
         hour: data.hour ?? 0,
@@ -188,7 +197,9 @@ export default function StudentId() {
         street: data.street ?? "",
         building: data.building ?? "",
         isWithdrawn: data.isWithdrawn ?? false,
-      });
+      };
+      setStudent(loadedStudent);
+      setSavedStudent(loadedStudent);
 
       const q = query(
         collection(db, "users", user.uid, "lessons"),
@@ -207,6 +218,73 @@ export default function StudentId() {
     // defaultDate は描画毎の値なので依存に含めない
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, id]);
+
+  // 保存していない変更（入力欄、または予定の下書き）があるか
+  const hasUnsavedChanges = useMemo(() => {
+    if (JSON.stringify(student) !== JSON.stringify(savedStudent)) return true;
+    const savedScheduled = lessons.filter((l) => l.status === "scheduled");
+    if (savedScheduled.length !== scheduledDraft.length) return true;
+    return scheduledDraft.some((draft) => {
+      const saved = savedScheduled.find((l) =>
+        l.date.isSame(draft.date, "day")
+      );
+      return !saved || saved.countable !== draft.countable;
+    });
+  }, [student, savedStudent, lessons, scheduledDraft]);
+
+  const hasUnsavedRef = useRef(false);
+  hasUnsavedRef.current = hasUnsavedChanges;
+  const isLeavingRef = useRef(false); //確認を済ませて画面を離れている途中
+  const historyGuardPushedRef = useRef(false); //戻るボタン用の目印を履歴に積んだか
+
+  // 変更があるあいだは、再読み込み・タブを閉じる・メニューでの移動の前に確かめる
+  useEffect(() => {
+    setLeaveGuard(hasUnsavedChanges ? LEAVE_MESSAGE : null);
+    if (!hasUnsavedChanges) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (isLeavingRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    // ブラウザの戻るボタンは止められないので、同じ画面の目印を1つ積み、戻ったときに確かめる
+    if (!historyGuardPushedRef.current) {
+      window.history.pushState(window.history.state, "", window.location.href);
+      historyGuardPushedRef.current = true;
+    }
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedChanges]);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (!historyGuardPushedRef.current || isLeavingRef.current) return;
+      // 目印のぶん戻っただけ。変更がないか、離れてよいと答えたら、もう1つ戻って前の画面へ移る
+      if (!hasUnsavedRef.current || window.confirm(LEAVE_MESSAGE)) {
+        isLeavingRef.current = true;
+        window.history.back();
+        return;
+      }
+      // とどまるなら目印を積み直す
+      window.history.pushState(window.history.state, "", window.location.href);
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      setLeaveGuard(null);
+    };
+  }, []);
+
+  const showNotice = (
+    message: string,
+    severity: "success" | "error" = "success"
+  ) => {
+    setNoticeMessage(message);
+    setNoticeSeverity(severity);
+    setSnackbarOpen(true);
+  };
+
+  const SAVE_FAILED_MESSAGE =
+    "保存できませんでした。通信を確かめて、もう一度押してください";
 
   const handleTextField = (e: ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
@@ -350,46 +428,58 @@ export default function StudentId() {
       (day) =>
         !scheduledDraft.some((d) => d.date.isSame(day, "day")) &&
         !lessons.some(
-          (l) => COUNTED_STATUSES.includes(l.status) && l.date.isSame(day, "day")
+          (l) =>
+            COUNTED_STATUSES.includes(l.status) && l.date.isSame(day, "day")
         )
     );
     setScheduledDraft((prev) => [
       ...prev,
       ...candidates.map((day) => ({ date: day, countable: !singleMode })),
     ]);
-    setNoticeMessage(
+    showNotice(
       candidates.length > 0
         ? `${candidates.length}日分を予定に入れました（${termEnd.format("M/D")}まで）。保存すると確定します`
         : "新しく入れる日はありませんでした"
     );
-    setSnackbarOpen(true);
   };
 
-  // 修正の小窓で直した内容をその場で記録に反映し、画面の状態もそろえる
-  const saveLessonEdit = async (status: LessonStatus, countable: boolean) => {
-    if (!user || !editingLesson) return;
+  // 修正の小窓で直した内容をその場で記録に反映し、画面の状態もそろえる。保存できたかを返す
+  const saveLessonEdit = async (
+    status: LessonStatus,
+    countable: boolean
+  ): Promise<boolean> => {
+    if (!user || !editingLesson) return false;
     const target = editingLesson;
-    if (target.id === "") {
-      const created = await addDoc(collection(db, "users", user.uid, "lessons"), {
-        studentId: target.studentId,
-        date: Timestamp.fromDate(target.date.toDate()),
+    try {
+      if (target.id === "") {
+        const created = await addDoc(
+          collection(db, "users", user.uid, "lessons"),
+          {
+            studentId: target.studentId,
+            date: Timestamp.fromDate(target.date.toDate()),
+            status,
+            countable,
+          }
+        );
+        setLessons((prev) => [
+          ...prev,
+          { ...target, id: created.id, status, countable },
+        ]);
+        showNotice("レッスンを記録しました");
+        return true;
+      }
+      await updateDoc(doc(db, "users", user.uid, "lessons", target.id), {
         status,
         countable,
       });
-      setLessons((prev) => [
-        ...prev,
-        { ...target, id: created.id, status, countable },
-      ]);
-      setNoticeMessage("レッスンを記録しました");
-      setSnackbarOpen(true);
-      return;
+    } catch {
+      showNotice(SAVE_FAILED_MESSAGE, "error");
+      return false;
     }
-    await updateDoc(doc(db, "users", user.uid, "lessons", target.id), {
-      status,
-      countable,
-    });
     setLessons((prev) =>
-      prev.map((l) => (l.id === target.id ? { ...l, status, countable } : l))
+      prev.map((lesson) =>
+        lesson.id === target.id ? { ...lesson, status, countable } : lesson
+      )
     );
     // 予定（下書き）は「まだつけていない」レッスンだけを持つ。保存ボタンで消されたり二重に作られたりしないようにそろえる
     setScheduledDraft((prev) => {
@@ -398,20 +488,25 @@ export default function StudentId() {
         ? [...others, { date: target.date, countable }]
         : others;
     });
-    setNoticeMessage("レッスンの記録を直しました");
-    setSnackbarOpen(true);
+    showNotice("レッスンの記録を直しました");
+    return true;
   };
 
-  const deleteLesson = async () => {
-    if (!user || !editingLesson) return;
+  const deleteLesson = async (): Promise<boolean> => {
+    if (!user || !editingLesson) return false;
     const target = editingLesson;
-    await deleteDoc(doc(db, "users", user.uid, "lessons", target.id));
-    setLessons((prev) => prev.filter((l) => l.id !== target.id));
+    try {
+      await deleteDoc(doc(db, "users", user.uid, "lessons", target.id));
+    } catch {
+      showNotice(SAVE_FAILED_MESSAGE, "error");
+      return false;
+    }
+    setLessons((prev) => prev.filter((lesson) => lesson.id !== target.id));
     setScheduledDraft((prev) =>
       prev.filter((d) => !d.date.isSame(target.date, "day"))
     );
-    setNoticeMessage("レッスンを削除しました");
-    setSnackbarOpen(true);
+    showNotice("レッスンを削除しました");
+    return true;
   };
 
   //スケジュール・出欠をハイライト
@@ -433,8 +528,8 @@ export default function StudentId() {
           markLesson.countable
         )
       : draftEntry
-      ? getDayMarkStyle("scheduled", draftEntry.countable)
-      : null;
+        ? getDayMarkStyle("scheduled", draftEntry.countable)
+        : null;
 
     return (
       <PickersDay
@@ -463,7 +558,11 @@ export default function StudentId() {
           // MUI は今日を輪で囲むが、予定の輪と見分けがつかないので、今日は下線とゴールドの文字で表す
           "&.MuiPickersDay-today": {
             borderColor: markStyle ? undefined : "transparent !important",
-            textDecoration: "underline",
+            // 欠席の取り消し線は残したまま下線を足す
+            textDecoration:
+              markStyle && "textDecoration" in markStyle
+                ? "underline line-through"
+                : "underline",
             textUnderlineOffset: "3px",
             color: markStyle
               ? undefined
@@ -476,11 +575,19 @@ export default function StudentId() {
   };
 
   const registData = async () => {
-    if (!user) return;
+    if (!user || saving) return;
 
     const validationErrors = validate();
-    if (Object.keys(validationErrors).length > 0) {
+    const errorFields = Object.keys(validationErrors);
+    if (errorFields.length > 0) {
       setErrors(validationErrors);
+      // 誤りの表示は上の欄に出るので、最初の誤りの欄まで動かして気づけるようにする
+      const firstErrorInput = document.querySelector<HTMLInputElement>(
+        `input[name="${errorFields[0]}"]`
+      );
+      firstErrorInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+      firstErrorInput?.focus({ preventScroll: true });
+      showNotice(`入力に誤りがあります（${errorFields.length}件）`, "error");
       return;
     }
 
@@ -565,11 +672,27 @@ export default function StudentId() {
       batch.delete(doc(lessonsRef, l.id));
     });
 
-    await batch.commit();
+    setSaving(true);
+    try {
+      await batch.commit();
+    } catch {
+      showNotice(SAVE_FAILED_MESSAGE, "error");
+      setSaving(false);
+      return;
+    }
 
-    setNoticeMessage("保存しました");
-    setSnackbarOpen(true);
-    setTimeout(() => router.back(), 1500);
+    // 保存できたら画面を離れるまで押せないままにして、二重に作られないようにする
+    showNotice("保存しました");
+    isLeavingRef.current = true;
+    setLeaveGuard(null);
+    // 戻るボタン用の目印を積んでいたら、そのぶんも合わせて戻る
+    setTimeout(() => {
+      if (historyGuardPushedRef.current) {
+        window.history.go(-2);
+      } else {
+        router.back();
+      }
+    }, 1500);
   };
 
   if (isNotFound) {
@@ -860,6 +983,7 @@ export default function StudentId() {
           <LegendItem mark="attended" countable label="出席" />
           <LegendItem mark="attended" countable={false} label="単発で出席" />
           <LegendItem mark="absent" countable label="欠席" />
+          <LegendItem mark="absent" countable={false} label="単発で欠席" />
         </Box>
         {/* 見出しを「2026年12月」、曜日を「日 月 火…」と日本語で出す */}
         <LocalizationProvider
@@ -902,9 +1026,31 @@ export default function StudentId() {
         </Box>
       </Panel>
       <Box
-        sx={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+        sx={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 1,
+        }}
       >
-        <MainBtn label="保存" sx={{ width: 160 }} onClick={registData} />
+        {hasUnsavedChanges && !saving && (
+          <Typography
+            sx={{
+              color: theme.palette.secondary.dark,
+              fontWeight: 700,
+              fontSize: "0.9rem",
+            }}
+          >
+            保存していない変更があります
+          </Typography>
+        )}
+        <MainBtn
+          label={saving ? "保存中..." : "保存"}
+          disabled={saving}
+          sx={{ width: 160 }}
+          onClick={registData}
+        />
       </Box>
       <LessonEditDialog
         lesson={editingLesson}
@@ -915,6 +1061,7 @@ export default function StudentId() {
       <Notice
         open={snackbarOpen}
         message={noticeMessage}
+        severity={noticeSeverity}
         onClose={() => setSnackbarOpen(false)}
       />
     </Box>
