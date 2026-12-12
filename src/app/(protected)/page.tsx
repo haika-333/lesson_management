@@ -23,6 +23,7 @@ import dayjs, { Dayjs } from "dayjs";
 import { CardTitle } from "@/components/title";
 import { MainBtn } from "@/components/button";
 import { theme } from "@/library/theme";
+import NextLink from "next/link";
 import { LoadingBlock } from "@/components/loading";
 import { useAuth } from "@/app/context/auth-context";
 import CustomTableCell from "@/components/table-cell";
@@ -267,6 +268,7 @@ export default function Home() {
           <CustomTableCell>{timeLabel}</CustomTableCell>
           <CustomTableCell>
             <Link
+              component={NextLink}
               href={`/student/${student.id}`}
               sx={{ color: theme.palette.secondary.dark, fontWeight: "bold" }}
             >
@@ -335,6 +337,7 @@ export default function Home() {
             <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5 }}>
               <Typography sx={{ fontWeight: 700 }}>{timeLabel}</Typography>
               <Link
+                component={NextLink}
                 href={`/student/${student.id}`}
                 sx={{ color: theme.palette.secondary.dark, fontWeight: "bold" }}
               >

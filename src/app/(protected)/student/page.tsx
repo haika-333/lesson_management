@@ -19,6 +19,7 @@ import { MainBtn, SubBtn } from "@/components/button";
 import { useRouter } from "next/navigation";
 import dayjs, { Dayjs } from "dayjs";
 import { theme } from "@/library/theme";
+import NextLink from "next/link";
 import { LoadingBlock } from "@/components/loading";
 import { useAuth } from "@/app/context/auth-context";
 import CustomTableCell, { SortableTableCell } from "@/components/table-cell";
@@ -277,6 +278,7 @@ export default function Student() {
                 >
                   <CustomTableCell>
                     <Link
+                      component={NextLink}
                       href={"/student/" + student.docId}
                       sx={{
                         color: theme.palette.secondary.dark,
@@ -344,7 +346,7 @@ export default function Student() {
           label="新規生徒登録"
           sx={{ width: 160 }}
           onClick={() => {
-            router.push("student/0");
+            router.push("/student/0");
           }}
         />
         <SubBtn

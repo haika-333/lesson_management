@@ -1,6 +1,7 @@
 "use client";
 
 import Panel from "@/components/panel";
+import { LoadingBlock } from "@/components/loading";
 import { Box, Divider, Typography } from "@mui/material";
 import { db } from "@/firebase";
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -185,6 +186,8 @@ export default function StudentId() {
   const [saving, setSaving] = useState(false); //保存中（二度押しを防ぐ）
   const [editingLesson, setEditingLesson] = useState<Lesson | null>(null); //修正の小窓で開いているレッスン
   const [isNotFound, setIsNotFound] = useState(false);
+  // 保存済みの生徒が届くまでは、空の入力欄ではなく読み込み中を出す（新規登録はすぐ入力できる）
+  const [studentLoaded, setStudentLoaded] = useState(id === "0");
 
   useEffect(() => {
     if (!user) return;
@@ -238,6 +241,7 @@ export default function StudentId() {
           .filter((l) => l.status === "scheduled")
           .map((l) => ({ date: l.date, countable: l.countable }))
       );
+      setStudentLoaded(true);
     };
     fetchStudent();
     // defaultDate は描画毎の値なので依存に含めない
@@ -752,6 +756,17 @@ export default function StudentId() {
       ? getContractYearRange(dayjs(student.countStartDate))
       : null;
   const consumed = contractRange ? countConsumed(lessons, contractRange) : 0;
+
+  if (!studentLoaded) {
+    return (
+      <Box sx={{ width: "100%" }}>
+        <Panel>
+          <CardTitle label="生徒情報" />
+          <LoadingBlock />
+        </Panel>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ width: "100%" }}>
