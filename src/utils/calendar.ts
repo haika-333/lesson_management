@@ -19,6 +19,13 @@ export function getCurrentTerm(): Term {
   return month >= 4 && month <= 9 ? "first" : "second";
 }
 
+// 今の期（前期なら9/30、後期なら3/31）の最終日
+export function getCurrentTermEndDate(): Date {
+  const months = getMonthsForTerm(getCurrentAcademicYear(), getCurrentTerm());
+  const lastMonth = months[months.length - 1];
+  return new Date(lastMonth.year, lastMonth.month, 0);
+}
+
 export function getMonthsForTerm(
   academicYear: number,
   term: Term

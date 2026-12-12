@@ -24,7 +24,7 @@ import {
   PickersDay,
 } from "@mui/x-date-pickers";
 import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
-import { MainBtn } from "@/components/button";
+import { MainBtn, SubBtn } from "@/components/button";
 import { theme } from "@/library/theme";
 import {
   CustomCheckbox,
@@ -38,9 +38,13 @@ import {
   COUNTED_STATUSES,
   countConsumed,
   getContractYearRange,
+  listWeekdayDates,
   toLesson,
   type Lesson,
 } from "@/utils/lesson";
+import { getCurrentTermEndDate } from "@/utils/calendar";
+
+const DATE_INPUT_FORMAT = "YYYY-MM-DD";
 
 function LegendItem({ color, label }: { color: string; label: string }) {
   return (
@@ -67,8 +71,8 @@ export default function StudentId() {
   const params = useParams();
   const id = params["id"] as string;
   const router = useRouter();
-  const today = new Date();
-  const defaultDate = today.toISOString().split("T")[0];
+  // 日付入力欄の値は端末の時刻帯（日本時間）の日付にする。toISOString は UTC になり1日ずれるため使わない
+  const defaultDate = dayjs().format(DATE_INPUT_FORMAT);
   const [student, setStudent] = useState<DocumentData>({
     lastName: "",
     firstName: "",
@@ -96,6 +100,7 @@ export default function StudentId() {
   const [singleMode, setSingleMode] = useState(false); //カレンダー登録モード（true=単発）
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [noticeMessage, setNoticeMessage] = useState("");
   const [isNotFound, setIsNotFound] = useState(false);
 
   useEffect(() => {
@@ -117,12 +122,12 @@ export default function StudentId() {
         firstNameKana: data.firstNameKana ?? "",
         age: data.age ?? "",
         startDate: data.startDate
-          ? data.startDate.toDate().toISOString().split("T")[0]
+          ? dayjs(data.startDate.toDate()).format(DATE_INPUT_FORMAT)
           : defaultDate,
         countStartDate: data.countStartDate
-          ? data.countStartDate.toDate().toISOString().split("T")[0]
+          ? dayjs(data.countStartDate.toDate()).format(DATE_INPUT_FORMAT)
           : data.startDate
-          ? data.startDate.toDate().toISOString().split("T")[0]
+          ? dayjs(data.startDate.toDate()).format(DATE_INPUT_FORMAT)
           : defaultDate,
         maxCount: data.maxCount ?? 0,
         dayOfWeek: data.dayOfWeek ?? 0,
@@ -267,6 +272,32 @@ export default function StudentId() {
     setSelectedDate(day);
   };
 
+  // レッスン曜日の日付を、今日から今の期の終わりまでまとめて予定に入れる（祝日・入れ済み・出欠済みの日は飛ばす）
+  const fillWeekdaySchedule = () => {
+    const termEnd = dayjs(getCurrentTermEndDate());
+    const candidates = listWeekdayDates(
+      Number(student.dayOfWeek),
+      dayjs(),
+      termEnd
+    ).filter(
+      (day) =>
+        !scheduledDraft.some((d) => d.date.isSame(day, "day")) &&
+        !lessons.some(
+          (l) => COUNTED_STATUSES.includes(l.status) && l.date.isSame(day, "day")
+        )
+    );
+    setScheduledDraft((prev) => [
+      ...prev,
+      ...candidates.map((day) => ({ date: day, countable: !singleMode })),
+    ]);
+    setNoticeMessage(
+      candidates.length > 0
+        ? `${candidates.length}日分を予定に入れました（${termEnd.format("M/D")}まで）。保存すると確定します`
+        : "新しく入れる日はありませんでした"
+    );
+    setSnackbarOpen(true);
+  };
+
   //スケジュール・出欠をハイライト
   const CustomDay = (props: { day: Dayjs }) => {
     const { day, ...other } = props;
@@ -374,22 +405,23 @@ export default function StudentId() {
     const toDelete = existingScheduled.filter(
       (l) => !scheduledDraft.some((d) => d.date.isSame(l.date, "day"))
     );
-    // 日付は同じだが単発フラグが変わったもの
+    // 日付は同じだが単発フラグが変わったもの、または今日以降でレッスン時間が変わったもの
+    const startOfToday = dayjs().startOf("day");
+    const withLessonTime = (date: Dayjs) =>
+      date.startOf("day").hour(hourNum).minute(minuteNum).second(0);
+    const isTimeChanged = (l: Lesson) =>
+      !l.date.isBefore(startOfToday) &&
+      !l.date.isSame(withLessonTime(l.date), "minute");
     const toUpdate = existingScheduled.filter((l) => {
       const d = scheduledDraft.find((d) => d.date.isSame(l.date, "day"));
-      return d && d.countable !== l.countable;
+      return d && (d.countable !== l.countable || isTimeChanged(l));
     });
 
     const lessonsRef = collection(db, "users", user.uid, "lessons");
     toCreate.forEach((d) => {
-      const dt = d.date
-        .startOf("day")
-        .hour(hourNum)
-        .minute(minuteNum)
-        .second(0);
       batch.set(doc(lessonsRef), {
         studentId,
-        date: Timestamp.fromDate(dt.toDate()),
+        date: Timestamp.fromDate(withLessonTime(d.date).toDate()),
         status: "scheduled",
         countable: d.countable,
       });
@@ -397,7 +429,12 @@ export default function StudentId() {
     toUpdate.forEach((l) => {
       const d = scheduledDraft.find((d) => d.date.isSame(l.date, "day"));
       if (!d) return;
-      batch.update(doc(lessonsRef, l.id), { countable: d.countable });
+      batch.update(doc(lessonsRef, l.id), {
+        countable: d.countable,
+        ...(isTimeChanged(l) && {
+          date: Timestamp.fromDate(withLessonTime(l.date).toDate()),
+        }),
+      });
     });
     toDelete.forEach((l) => {
       batch.delete(doc(lessonsRef, l.id));
@@ -405,6 +442,7 @@ export default function StudentId() {
 
     await batch.commit();
 
+    setNoticeMessage("保存しました");
     setSnackbarOpen(true);
     setTimeout(() => router.back(), 1500);
   };
@@ -651,7 +689,22 @@ export default function StudentId() {
         )}
         <Divider />
         <SectionTitle label="今回分スケジュール" sx={{ marginTop: 2 }} />
-        <Box sx={{ marginBottom: 1 }}>
+        <Box
+          sx={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 2,
+            marginBottom: 1,
+          }}
+        >
+          <SubBtn
+            label={`${
+              weekdayList.find((w) => w.id === Number(student.dayOfWeek))
+                ?.name ?? ""
+            }の予定を今期分まとめて入れる`}
+            onClick={fillWeekdaySchedule}
+          />
           <CustomCheckbox
             label="単発として登録（年間カウントに含めない）"
             name="singleMode"
@@ -727,7 +780,7 @@ export default function StudentId() {
       </Box>
       <Notice
         open={snackbarOpen}
-        message="保存しました"
+        message={noticeMessage}
         onClose={() => setSnackbarOpen(false)}
       />
     </Box>

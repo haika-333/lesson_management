@@ -1,5 +1,6 @@
 import dayjs, { Dayjs } from "dayjs";
 import { Timestamp } from "firebase/firestore";
+import { isHoliday } from "@holiday-jp/holiday_jp";
 
 export type LessonStatus = "scheduled" | "attended" | "absent" | "cancelled";
 
@@ -63,4 +64,20 @@ export function toLesson(
     status: data.status ?? "scheduled",
     countable: data.countable ?? true,
   };
+}
+
+// from〜until（両端を含む）のうち、指定した曜日（0=日曜）の日付を古い順に並べる。祝日は除く
+export function listWeekdayDates(
+  dayOfWeek: number,
+  from: Dayjs,
+  until: Dayjs
+): Dayjs[] {
+  const dates: Dayjs[] = [];
+  const offset = (dayOfWeek - from.day() + 7) % 7;
+  let cursor = from.startOf("day").add(offset, "day");
+  while (!cursor.isAfter(until, "day")) {
+    if (!isHoliday(cursor.toDate())) dates.push(cursor);
+    cursor = cursor.add(1, "week");
+  }
+  return dates;
 }
