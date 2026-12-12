@@ -627,6 +627,18 @@ export default function StudentId() {
       return;
     }
 
+    // 退会済みに切り替えて保存するときは、うっかりチェックしていないか確かめる
+    if (student.isWithdrawn && !savedStudent.isWithdrawn) {
+      const confirmed = await confirm({
+        title: `${student.lastName} ${student.firstName}さんを退会済みにしますか？`,
+        message:
+          "本日のレッスン・名簿印刷から外れます。あとでチェックを外せば戻せます。",
+        confirmLabel: "退会済みにする",
+        danger: true,
+      });
+      if (!confirmed) return;
+    }
+
     const studentData = {
       lastName: student.lastName,
       firstName: student.firstName,
