@@ -1014,7 +1014,7 @@ export default function StudentId() {
             flexWrap: "wrap",
             alignItems: "center",
             gap: 2,
-            marginBottom: 1,
+            marginBottom: 3,
           }}
         >
           <SubBtn
