@@ -11,11 +11,13 @@ import {
 } from "@mui/material";
 import { theme } from "@/library/theme";
 import { prefList } from "@/library/fixed-data";
+import { formatGrade } from "@/utils/grade";
 
 interface RosterStudent {
   docId: string;
   lastName: string;
   firstName: string;
+  grade: string;
   age: number;
   pref: string;
   city: string;
@@ -134,7 +136,7 @@ export function RosterPrint({ students, classroomName }: RosterPrintProps) {
                 paddingY: "6px",
               }}
             >
-              年齢
+              学年
             </TableCell>
             <TableCell
               sx={{
@@ -168,7 +170,7 @@ export function RosterPrint({ students, classroomName }: RosterPrintProps) {
                   borderBottom: "1px solid #ddd",
                 }}
               >
-                {student.age}
+                {formatGrade(student)}
               </TableCell>
               <TableCell
                 sx={{

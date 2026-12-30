@@ -26,6 +26,7 @@ import { useAuth } from "@/app/context/auth-context";
 import CustomTableCell, { SortableTableCell } from "@/components/table-cell";
 import { CustomTextField } from "@/components/input";
 import { weekdayList } from "@/library/fixed-data";
+import { compareGrade, formatGrade } from "@/utils/grade";
 import {
   countConsumed,
   getContractYearRange,
@@ -38,11 +39,12 @@ import {
   formatRosterDate,
 } from "./roster-print";
 
-type SortKey = "name" | "age" | "time" | "count";
+type SortKey = "name" | "grade" | "time" | "count";
 type SortOrder = "asc" | "desc";
 
 interface Doc {
   docId: string;
+  grade: string;
   age: number;
   building: string;
   city: string;
@@ -121,8 +123,8 @@ export default function Student() {
       }
       let cmp = 0;
       switch (sortKey) {
-        case "age":
-          cmp = Number(a.age) - Number(b.age);
+        case "grade":
+          cmp = compareGrade(a, b);
           break;
         case "time":
           cmp =
@@ -166,6 +168,7 @@ export default function Student() {
           const data = d.data();
           return {
             docId: d.id,
+            grade: data.grade ?? "",
             age: Number(data.age ?? 0),
             building: data.building ?? "",
             city: data.city ?? "",
@@ -258,8 +261,8 @@ export default function Student() {
                   onSort={handleSort}
                 />
                 <SortableTableCell
-                  columnKey="age"
-                  label="年齢"
+                  columnKey="grade"
+                  label="学年"
                   activeKey={sortKey}
                   order={sortOrder}
                   onSort={handleSort}
@@ -310,7 +313,7 @@ export default function Student() {
                       </Box>
                     )}
                   </CustomTableCell>
-                  <CustomTableCell>{student.age}</CustomTableCell>
+                  <CustomTableCell>{formatGrade(student)}</CustomTableCell>
                   <CustomTableCell>
                     {student.managesLessons
                       ? formatLessonTime(

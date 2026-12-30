@@ -47,6 +47,7 @@ import {
 import { Notice } from "@/components/notice";
 import { LessonEditDialog } from "@/components/lesson-edit-dialog";
 import { prefList, weekdayList } from "@/library/fixed-data";
+import { GRADES } from "@/utils/grade";
 import { useAuth } from "@/app/context/auth-context";
 import {
   COUNTED_STATUSES,
@@ -150,6 +151,8 @@ function LegendItem({
   );
 }
 
+const GRADE_OPTIONS = ["未選択", ...GRADES].map((name, id) => ({ id, name }));
+
 export default function StudentId() {
   const { user } = useAuth();
   const params = useParams();
@@ -162,7 +165,7 @@ export default function StudentId() {
     firstName: "",
     lastNameKana: "",
     firstNameKana: "",
-    age: "",
+    grade: "",
     managesLessons: true,
     startDate: defaultDate,
     countStartDate: defaultDate,
@@ -214,7 +217,7 @@ export default function StudentId() {
         firstName: data.firstName ?? "",
         lastNameKana: data.lastNameKana ?? "",
         firstNameKana: data.firstNameKana ?? "",
-        age: data.age ?? "",
+        grade: data.grade ?? "",
         // この項目ができる前に登録した生徒は、レッスン回数を管理する生徒として扱う
         managesLessons: data.managesLessons ?? true,
         startDate: data.startDate
@@ -374,16 +377,7 @@ export default function StudentId() {
       e.firstNameKana = "ひらがなで入力してください";
     }
 
-    const ageNum = Number(student.age);
-    if (
-      student.age === "" ||
-      student.age === null ||
-      student.age === undefined
-    ) {
-      e.age = "年齢を入力してください";
-    } else if (!Number.isInteger(ageNum) || ageNum < 0 || ageNum > 120) {
-      e.age = "0〜120の整数で入力してください";
-    }
+    if (!student.grade) e.grade = "学年を選んでください";
 
     // レッスン回数を管理しない生徒は、レッスン情報を入力しなくてよい
     if (!student.managesLessons) return e;
@@ -661,7 +655,7 @@ export default function StudentId() {
       firstName: student.firstName,
       lastNameKana: student.lastNameKana,
       firstNameKana: student.firstNameKana,
-      age: student.age,
+      grade: student.grade,
       gender: student.gender,
       pref: student.pref,
       city: student.city,
@@ -841,15 +835,25 @@ export default function StudentId() {
             helperText={errors.firstNameKana}
             onChange={handleTextField}
           />
-          <CustomTextField
-            label="年齢"
-            name="age"
-            value={student.age}
-            type="number"
+          <CustomPulldown
+            label="学年"
+            name="grade"
+            value={GRADES.indexOf(student.grade) + 1}
+            options={GRADE_OPTIONS}
             required
-            error={!!errors.age}
-            helperText={errors.age}
-            onChange={handleTextField}
+            error={!!errors.grade}
+            helperText={errors.grade}
+            onChange={(newValue: number) => {
+              setStudent((prevState) => ({
+                ...prevState,
+                grade: GRADES[newValue - 1] ?? "",
+              }));
+              setErrors((prev) => {
+                const next = { ...prev };
+                delete next.grade;
+                return next;
+              });
+            }}
           />
           <CustomPulldown
             label="性別"

@@ -33,26 +33,9 @@ import type {
   Piece,
   ProgramEntry,
 } from "@/utils/recital";
+import { GRADES } from "@/utils/grade";
 
-const NOTE_OPTIONS = [
-  "年少",
-  "年中",
-  "年長",
-  "小1",
-  "小2",
-  "小3",
-  "小4",
-  "小5",
-  "小6",
-  "中1",
-  "中2",
-  "中3",
-  "高1",
-  "高2",
-  "高3",
-  "お母様",
-  "お父様",
-];
+const NOTE_OPTIONS = [...GRADES, "お母様", "お父様"];
 
 type UpdateEntries = (
   part: PartKey,

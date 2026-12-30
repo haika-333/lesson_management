@@ -7,6 +7,7 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   InputAdornment,
   InputLabel,
   MenuItem,
@@ -42,6 +43,18 @@ const outlinedFieldSx = (rounded: boolean) => ({
   },
 });
 
+const withRequiredMark = (label: string, required?: boolean) =>
+  required ? (
+    <>
+      {label}
+      <Box component="span" sx={{ color: theme.palette.error.main, ml: 0.5 }}>
+        （必須）
+      </Box>
+    </>
+  ) : (
+    label
+  );
+
 interface CustomTextFieldProps {
   label: string;
   name: string;
@@ -71,16 +84,7 @@ export function CustomTextField({
   size,
   onChange,
 }: CustomTextFieldProps) {
-  const renderedLabel = required ? (
-    <>
-      {label}
-      <Box component="span" sx={{ color: theme.palette.error.main, ml: 0.5 }}>
-        （必須）
-      </Box>
-    </>
-  ) : (
-    label
-  );
+  const renderedLabel = withRequiredMark(label, required);
 
   return (
     <TextField
@@ -155,6 +159,9 @@ interface CustomPulldownProps {
   sx?: SxProps;
   options: { id: number; name: string }[];
   disabled?: boolean;
+  error?: boolean;
+  helperText?: string;
+  required?: boolean;
   onChange: (value: number) => void;
 }
 
@@ -165,8 +172,12 @@ export function CustomPulldown({
   sx,
   options,
   disabled,
+  error,
+  helperText,
+  required,
   onChange,
 }: CustomPulldownProps) {
+  const renderedLabel = withRequiredMark(label, required);
   const handleSelectChange = (event: SelectChangeEvent<number>) => {
     onChange(event.target.value as number);
   };
@@ -177,15 +188,16 @@ export function CustomPulldown({
         variant="outlined"
         fullWidth
         disabled={disabled}
+        error={error}
         sx={{ ...outlinedFieldSx(false), ...sx }}
       >
         <InputLabel sx={{ fontFamily: theme.typography.fontFamily }}>
-          {label}
+          {renderedLabel}
         </InputLabel>
         <Select
           value={value}
           name={name}
-          label={label}
+          label={renderedLabel}
           onChange={handleSelectChange}
         >
           {options.map((option) => (
@@ -209,6 +221,7 @@ export function CustomPulldown({
             </MenuItem>
           ))}
         </Select>
+        {helperText && <FormHelperText>{helperText}</FormHelperText>}
       </FormControl>
     </Box>
   );

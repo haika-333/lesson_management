@@ -24,6 +24,7 @@ import Panel from "@/components/panel";
 import { CardTitle, SectionTitle } from "@/components/title";
 import { DeleteBtn, MainBtn, SubBtn } from "@/components/button";
 import { PageActions } from "@/components/page-actions";
+import { compareGrade } from "@/utils/grade";
 import { CustomPulldown, CustomTextField } from "@/components/input";
 import { LoadingBlock } from "@/components/loading";
 import { Notice } from "@/components/notice";
@@ -139,7 +140,7 @@ export default function ProgramPage() {
         .filter((student) => !student.isWithdrawn)
         .sort(
           (a, b) =>
-            Number(a.age ?? 0) - Number(b.age ?? 0) ||
+            compareGrade(a, b) ||
             `${a.lastNameKana ?? ""}${a.firstNameKana ?? ""}`.localeCompare(
               `${b.lastNameKana ?? ""}${b.firstNameKana ?? ""}`,
               "ja"
