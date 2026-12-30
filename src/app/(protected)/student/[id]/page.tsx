@@ -2,7 +2,13 @@
 
 import Panel from "@/components/panel";
 import { LoadingBlock } from "@/components/loading";
-import { Box, Divider, Typography } from "@mui/material";
+import {
+  Box,
+  Divider,
+  FormControlLabel,
+  Switch,
+  Typography,
+} from "@mui/material";
 import { db } from "@/firebase";
 import { ChangeEvent, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -157,6 +163,7 @@ export default function StudentId() {
     lastNameKana: "",
     firstNameKana: "",
     age: "",
+    managesLessons: true,
     startDate: defaultDate,
     countStartDate: defaultDate,
     maxCount: 0,
@@ -208,6 +215,8 @@ export default function StudentId() {
         lastNameKana: data.lastNameKana ?? "",
         firstNameKana: data.firstNameKana ?? "",
         age: data.age ?? "",
+        // この項目ができる前に登録した生徒は、レッスン回数を管理する生徒として扱う
+        managesLessons: data.managesLessons ?? true,
         startDate: data.startDate
           ? dayjs(data.startDate.toDate()).format(DATE_INPUT_FORMAT)
           : defaultDate,
@@ -375,6 +384,9 @@ export default function StudentId() {
     } else if (!Number.isInteger(ageNum) || ageNum < 0 || ageNum > 120) {
       e.age = "0〜120の整数で入力してください";
     }
+
+    // レッスン回数を管理しない生徒は、レッスン情報を入力しなくてよい
+    if (!student.managesLessons) return e;
 
     const maxCountNum = Number(student.maxCount);
     if (
@@ -644,7 +656,7 @@ export default function StudentId() {
       if (!confirmed) return;
     }
 
-    const studentData = {
+    const basicData = {
       lastName: student.lastName,
       firstName: student.firstName,
       lastNameKana: student.lastNameKana,
@@ -655,11 +667,15 @@ export default function StudentId() {
       city: student.city,
       street: student.street,
       building: student.building,
+      isWithdrawn: student.isWithdrawn,
+      managesLessons: student.managesLessons,
+    };
+    // レッスン回数を管理しないときは書き込まず、前に保存した内容をそのまま残す
+    const lessonData = student.managesLessons && {
       dayOfWeek: student.dayOfWeek,
       hour: student.hour,
       minute: student.minute,
       maxCount: student.maxCount,
-      isWithdrawn: student.isWithdrawn,
       startDate: Timestamp.fromDate(
         dayjs(student.startDate).startOf("day").toDate()
       ),
@@ -667,6 +683,7 @@ export default function StudentId() {
         dayjs(student.countStartDate).startOf("day").toDate()
       ),
     };
+    const studentData = { ...basicData, ...lessonData };
 
     const studentsRef = collection(db, "users", user.uid, "students");
     const studentRef = id === "0" ? doc(studentsRef) : doc(studentsRef, id);
@@ -683,22 +700,27 @@ export default function StudentId() {
     const hourNum = Number(student.hour);
     const minuteNum = Number(student.minute);
     const existingScheduled = lessons.filter((l) => l.status === "scheduled");
+    // レッスン回数を管理しないときは予定に触らない（画面に出ていない変更を保存しない）
+    const draftToSave = student.managesLessons
+      ? scheduledDraft
+      : existingScheduled;
 
-    const toCreate = scheduledDraft.filter(
+    const toCreate = draftToSave.filter(
       (d) => !existingScheduled.some((l) => l.date.isSame(d.date, "day"))
     );
     const toDelete = existingScheduled.filter(
-      (l) => !scheduledDraft.some((d) => d.date.isSame(l.date, "day"))
+      (l) => !draftToSave.some((d) => d.date.isSame(l.date, "day"))
     );
     // 日付は同じだが単発フラグが変わったもの、または今日以降でレッスン時間が変わったもの
     const startOfToday = dayjs().startOf("day");
     const withLessonTime = (date: Dayjs) =>
       date.startOf("day").hour(hourNum).minute(minuteNum).second(0);
     const isTimeChanged = (l: Lesson) =>
+      student.managesLessons &&
       !l.date.isBefore(startOfToday) &&
       !l.date.isSame(withLessonTime(l.date), "minute");
     const toUpdate = existingScheduled.filter((l) => {
-      const d = scheduledDraft.find((d) => d.date.isSame(l.date, "day"));
+      const d = draftToSave.find((d) => d.date.isSame(l.date, "day"));
       return d && (d.countable !== l.countable || isTimeChanged(l));
     });
 
@@ -712,7 +734,7 @@ export default function StudentId() {
       });
     });
     toUpdate.forEach((l) => {
-      const d = scheduledDraft.find((d) => d.date.isSame(l.date, "day"));
+      const d = draftToSave.find((d) => d.date.isSame(l.date, "day"));
       if (!d) return;
       batch.update(doc(lessonsRef, l.id), {
         countable: d.countable,
@@ -891,181 +913,201 @@ export default function StudentId() {
         </Box>
         <Divider />
         <SectionTitle label="レッスン情報" sx={{ marginTop: 2 }} />
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
-            rowGap: 2,
-            columnGap: 3,
-            marginBottom: 3,
-          }}
-        >
-          <CustomTextField
-            label="入学日"
-            name="startDate"
-            value={student.startDate}
-            type="date"
-            required
-            error={!!errors.startDate}
-            helperText={errors.startDate}
-            onChange={handleTextField}
-          />
-          <CustomTextField
-            label="カウント開始日"
-            name="countStartDate"
-            value={student.countStartDate}
-            type="date"
-            required
-            error={!!errors.countStartDate}
-            helperText={
-              errors.countStartDate ??
-              "この日から1年間が年間カウントの対象期間です（入学月を単発扱いにする場合は翌月初を指定）"
+        <Box sx={{ marginBottom: 2 }}>
+          <FormControlLabel
+            control={
+              <Switch
+                name="managesLessons"
+                checked={!!student.managesLessons}
+                onChange={(e) => {
+                  const { checked } = e.target;
+                  setStudent((prev) => ({ ...prev, managesLessons: checked }));
+                }}
+              />
             }
-            onChange={handleTextField}
+            label="レッスン回数を管理する"
+            sx={{ fontFamily: theme.typography.fontFamily }}
           />
-          <CustomTextField
-            label="年間レッスン回数上限"
-            name="maxCount"
-            value={student.maxCount}
-            type="number"
-            required
-            error={!!errors.maxCount}
-            helperText={errors.maxCount}
-            onChange={handleTextField}
-          />
-          <Box />
-          <CustomPulldown
-            label="レッスン曜日"
-            name="dayOfWeek"
-            value={student.dayOfWeek}
-            options={weekdayList}
-            onChange={(newValue: number) => {
-              setStudent((prevState) => ({
-                ...prevState,
-                dayOfWeek: newValue,
-              }));
-            }}
-          />
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              columnGap: 1,
-            }}
-          >
-            <CustomTextField
-              label="レッスン時間(時)"
-              name="hour"
-              value={student.hour}
-              type="number"
-              required
-              error={!!errors.hour}
-              helperText={errors.hour}
-              onChange={handleTextField}
-            />
-            <Typography>：</Typography>
-            <CustomTextField
-              label="レッスン時間(分)"
-              name="minute"
-              value={student.minute}
-              type="number"
-              required
-              error={!!errors.minute}
-              helperText={errors.minute}
-              onChange={handleTextField}
-            />
-            <Typography>〜</Typography>
-          </Box>
         </Box>
-        {id !== "0" && contractRange && (
-          <Box>
-            <SectionTitle label={"今年度の消化レッスン"} />
+        {student.managesLessons && (
+          <>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)" },
+                rowGap: 2,
+                columnGap: 3,
+                marginBottom: 3,
+              }}
+            >
+              <CustomTextField
+                label="入学日"
+                name="startDate"
+                value={student.startDate}
+                type="date"
+                required
+                error={!!errors.startDate}
+                helperText={errors.startDate}
+                onChange={handleTextField}
+              />
+              <CustomTextField
+                label="カウント開始日"
+                name="countStartDate"
+                value={student.countStartDate}
+                type="date"
+                required
+                error={!!errors.countStartDate}
+                helperText={
+                  errors.countStartDate ??
+                  "この日から1年間が年間カウントの対象期間です（入学月を単発扱いにする場合は翌月初を指定）"
+                }
+                onChange={handleTextField}
+              />
+              <CustomTextField
+                label="年間レッスン回数上限"
+                name="maxCount"
+                value={student.maxCount}
+                type="number"
+                required
+                error={!!errors.maxCount}
+                helperText={errors.maxCount}
+                onChange={handleTextField}
+              />
+              <Box />
+              <CustomPulldown
+                label="レッスン曜日"
+                name="dayOfWeek"
+                value={student.dayOfWeek}
+                options={weekdayList}
+                onChange={(newValue: number) => {
+                  setStudent((prevState) => ({
+                    ...prevState,
+                    dayOfWeek: newValue,
+                  }));
+                }}
+              />
+              <Box
+                sx={{
+                  display: "flex",
+                  alignItems: "center",
+                  columnGap: 1,
+                }}
+              >
+                <CustomTextField
+                  label="レッスン時間(時)"
+                  name="hour"
+                  value={student.hour}
+                  type="number"
+                  required
+                  error={!!errors.hour}
+                  helperText={errors.hour}
+                  onChange={handleTextField}
+                />
+                <Typography>：</Typography>
+                <CustomTextField
+                  label="レッスン時間(分)"
+                  name="minute"
+                  value={student.minute}
+                  type="number"
+                  required
+                  error={!!errors.minute}
+                  helperText={errors.minute}
+                  onChange={handleTextField}
+                />
+                <Typography>〜</Typography>
+              </Box>
+            </Box>
+            {id !== "0" && contractRange && (
+              <Box>
+                <SectionTitle label={"今年度の消化レッスン"} />
+                <Box
+                  sx={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "baseline",
+                    columnGap: 1,
+                    padding: 2,
+                    marginBottom: 3,
+                    borderRadius: 2,
+                    backgroundColor: theme.palette.primary.light,
+                    fontSize: { xs: 28, sm: 40 },
+                  }}
+                >
+                  <Box sx={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
+                    {consumed} / {student.maxCount} 回
+                  </Box>
+                  <Box
+                    component="span"
+                    sx={{ fontSize: { xs: 14, sm: 20 }, whiteSpace: "nowrap" }}
+                  >
+                    （{contractRange.start.format("YYYY/MM/DD")}〜
+                    {contractRange.end.subtract(1, "day").format("YYYY/MM/DD")}）
+                  </Box>
+                </Box>
+              </Box>
+            )}
+            <Divider />
+            <SectionTitle label="今回分スケジュール" sx={{ marginTop: 2 }} />
             <Box
               sx={{
                 display: "flex",
                 flexWrap: "wrap",
-                alignItems: "baseline",
-                columnGap: 1,
-                padding: 2,
+                alignItems: "center",
+                gap: 2,
                 marginBottom: 3,
-                borderRadius: 2,
-                backgroundColor: theme.palette.primary.light,
-                fontSize: { xs: 28, sm: 40 },
               }}
             >
-              <Box sx={{ fontWeight: "bold", whiteSpace: "nowrap" }}>
-                {consumed} / {student.maxCount} 回
-              </Box>
-              <Box
-                component="span"
-                sx={{ fontSize: { xs: 14, sm: 20 }, whiteSpace: "nowrap" }}
-              >
-                （{contractRange.start.format("YYYY/MM/DD")}〜
-                {contractRange.end.subtract(1, "day").format("YYYY/MM/DD")}）
-              </Box>
+              <SubBtn
+                label={`${
+                  weekdayList.find((w) => w.id === Number(student.dayOfWeek))
+                    ?.name ?? ""
+                }の予定を今期分まとめて入れる`}
+                onClick={fillWeekdaySchedule}
+              />
+              <CustomCheckbox
+                label="単発として登録（年間カウントに含めない）"
+                name="singleMode"
+                checked={singleMode}
+                onChange={(checked) => setSingleMode(checked)}
+              />
             </Box>
-          </Box>
+            <Box
+              sx={{
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 2,
+                marginBottom: 1,
+                fontSize: "0.8rem",
+                fontFamily: theme.typography.fontFamily,
+                color: "#666",
+              }}
+            >
+              <LegendItem mark="scheduled" countable label="予定" />
+              <LegendItem mark="scheduled" countable={false} label="単発予定" />
+              <LegendItem mark="attended" countable label="出席" />
+              <LegendItem mark="attended" countable={false} label="単発で出席" />
+              <LegendItem mark="absent" countable label="欠席" />
+              <LegendItem mark="absent" countable={false} label="単発で欠席" />
+            </Box>
+            {/* 見出しを「2026年12月」、曜日を「日 月 火…」と日本語で出す */}
+            <LocalizationProvider
+              dateAdapter={AdapterDayjs}
+              adapterLocale="ja"
+              localeText={
+                jaJP.components.MuiLocalizationProvider.defaultProps.localeText
+              }
+            >
+              <DateCalendar
+                value={selectedDate}
+                onChange={(newValue) => setSelectedDate(newValue)}
+                slots={{ day: (dayProps) => <CustomDay {...dayProps} /> }}
+                slotProps={{ calendarHeader: { format: "YYYY年M月" } }}
+                // スマホでは決まった幅（320px）だと枠からはみ出して右に寄るので、枠いっぱいにして中央に置く
+                sx={{ margin: 0, width: "100%", maxWidth: 320 }}
+              />
+            </LocalizationProvider>
+          </>
         )}
-        <Divider />
-        <SectionTitle label="今回分スケジュール" sx={{ marginTop: 2 }} />
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            gap: 2,
-            marginBottom: 3,
-          }}
-        >
-          <SubBtn
-            label={`${
-              weekdayList.find((w) => w.id === Number(student.dayOfWeek))
-                ?.name ?? ""
-            }の予定を今期分まとめて入れる`}
-            onClick={fillWeekdaySchedule}
-          />
-          <CustomCheckbox
-            label="単発として登録（年間カウントに含めない）"
-            name="singleMode"
-            checked={singleMode}
-            onChange={(checked) => setSingleMode(checked)}
-          />
-        </Box>
-        <Box
-          sx={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 2,
-            marginBottom: 1,
-            fontSize: "0.8rem",
-            fontFamily: theme.typography.fontFamily,
-            color: "#666",
-          }}
-        >
-          <LegendItem mark="scheduled" countable label="予定" />
-          <LegendItem mark="scheduled" countable={false} label="単発予定" />
-          <LegendItem mark="attended" countable label="出席" />
-          <LegendItem mark="attended" countable={false} label="単発で出席" />
-          <LegendItem mark="absent" countable label="欠席" />
-          <LegendItem mark="absent" countable={false} label="単発で欠席" />
-        </Box>
-        {/* 見出しを「2026年12月」、曜日を「日 月 火…」と日本語で出す */}
-        <LocalizationProvider
-          dateAdapter={AdapterDayjs}
-          adapterLocale="ja"
-          localeText={
-            jaJP.components.MuiLocalizationProvider.defaultProps.localeText
-          }
-        >
-          <DateCalendar
-            value={selectedDate}
-            onChange={(newValue) => setSelectedDate(newValue)}
-            slots={{ day: (dayProps) => <CustomDay {...dayProps} /> }}
-            slotProps={{ calendarHeader: { format: "YYYY年M月" } }}
-            // スマホでは決まった幅（320px）だと枠からはみ出して右に寄るので、枠いっぱいにして中央に置く
-            sx={{ margin: 0, width: "100%", maxWidth: 320 }}
-          />
-        </LocalizationProvider>
         <Divider />
         <SectionTitle label="ステータス" sx={{ marginTop: 2 }} />
         <Box sx={{ marginBottom: 1 }}>

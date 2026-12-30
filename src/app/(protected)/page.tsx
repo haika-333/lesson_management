@@ -44,6 +44,7 @@ interface StudentInfo {
   countStartDate: Dayjs | null;
   maxCount: number;
   isWithdrawn: boolean;
+  managesLessons: boolean;
 }
 
 export default function Home() {
@@ -78,6 +79,7 @@ export default function Home() {
                   : null,
               maxCount: Number(data.maxCount ?? 0),
               isWithdrawn: data.isWithdrawn ?? false,
+              managesLessons: data.managesLessons ?? true,
             };
           }),
         );
@@ -120,12 +122,12 @@ export default function Home() {
     return m;
   }, [students, lessons]);
 
-  // 退会していない生徒のレッスンのみ対象
+  // 退会しておらず、レッスン回数を管理する生徒のレッスンのみ対象
   const activeLessons = useMemo(() => {
     return lessons
       .filter((l) => {
         const s = studentMap.get(l.studentId);
-        return s && !s.isWithdrawn;
+        return s && !s.isWithdrawn && s.managesLessons;
       })
       .sort((a, b) => a.date.valueOf() - b.date.valueOf());
   }, [lessons, studentMap]);

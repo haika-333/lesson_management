@@ -49,6 +49,7 @@ interface Doc {
   firstName: string;
   firstNameKana: string;
   isWithdrawn: boolean;
+  managesLessons: boolean;
   lastName: string;
   lastNameKana: string;
   maxCount: number;
@@ -111,6 +112,13 @@ export default function Student() {
       : students;
 
     const sorted = [...filtered].sort((a, b) => {
+      // レッスンの列で並べるときは、レッスン回数を管理しない生徒をいつも最後に置く
+      if (
+        (sortKey === "time" || sortKey === "count") &&
+        a.managesLessons !== b.managesLessons
+      ) {
+        return a.managesLessons ? -1 : 1;
+      }
       let cmp = 0;
       switch (sortKey) {
         case "age":
@@ -164,6 +172,7 @@ export default function Student() {
             firstName: data.firstName ?? "",
             firstNameKana: data.firstNameKana ?? "",
             isWithdrawn: data.isWithdrawn ?? false,
+            managesLessons: data.managesLessons ?? true,
             lastName: data.lastName ?? "",
             lastNameKana: data.lastNameKana ?? "",
             maxCount: Number(data.maxCount ?? 0),
@@ -303,16 +312,20 @@ export default function Student() {
                   </CustomTableCell>
                   <CustomTableCell>{student.age}</CustomTableCell>
                   <CustomTableCell>
-                    {formatLessonTime(
-                      student.dayOfWeek,
-                      student.hour,
-                      student.minute
-                    )}
+                    {student.managesLessons
+                      ? formatLessonTime(
+                          student.dayOfWeek,
+                          student.hour,
+                          student.minute
+                        )
+                      : "—"}
                   </CustomTableCell>
                   <CustomTableCell>
-                    {`${consumedMap.get(student.docId) ?? 0} / ${
-                      student.maxCount
-                    }`}
+                    {student.managesLessons
+                      ? `${consumedMap.get(student.docId) ?? 0} / ${
+                          student.maxCount
+                        }`
+                      : "—"}
                   </CustomTableCell>
                 </TableRow>
               ))}
