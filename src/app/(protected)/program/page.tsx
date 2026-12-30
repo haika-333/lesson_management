@@ -9,6 +9,7 @@ import {
 } from "react";
 import { AlertColor, Box, Divider, Typography } from "@mui/material";
 import AddRoundedIcon from "@mui/icons-material/AddRounded";
+import RestartAltRoundedIcon from "@mui/icons-material/RestartAltRounded";
 import {
   collection,
   doc,
@@ -32,6 +33,7 @@ import { LEAVE_MESSAGE, useLeaveGuard } from "@/utils/use-leave-guard";
 import {
   createEntry,
   createRecital,
+  DEFAULT_MARGINS,
   EMPTY_IMAGES,
   IMAGE_KEYS,
   toRecital,
@@ -501,7 +503,9 @@ export default function ProgramPage() {
           sx={{
             display: "grid",
             gridTemplateColumns: "repeat(3, minmax(0, 160px))",
-            gap: 2,
+            gap: { xs: 1, sm: 2 },
+            // 選択欄の最小幅が効くと、スマホで隣の欄に重なる
+            "& > *": { minWidth: 0 },
           }}
         >
           <CustomPulldown
@@ -526,6 +530,17 @@ export default function ProgramPage() {
             onChange={(marginSide) => changeRecital({ marginSide })}
           />
         </Box>
+        <SubBtn
+          label="推奨に戻す"
+          startIcon={<RestartAltRoundedIcon />}
+          disabled={
+            recital.marginTop === DEFAULT_MARGINS.marginTop &&
+            recital.marginBottom === DEFAULT_MARGINS.marginBottom &&
+            recital.marginSide === DEFAULT_MARGINS.marginSide
+          }
+          sx={{ marginTop: 2 }}
+          onClick={() => changeRecital(DEFAULT_MARGINS)}
+        />
       </Panel>
 
       <Panel>

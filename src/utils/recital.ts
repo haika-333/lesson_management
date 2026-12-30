@@ -30,6 +30,13 @@ export interface Recital {
   marginSide: number;
 }
 
+// 曲目のまわりの余白の初期値(mm)。「推奨に戻す」でもこの値に戻す
+export const DEFAULT_MARGINS = {
+  marginTop: 20,
+  marginBottom: 15,
+  marginSide: 12,
+};
+
 export const IMAGE_KEYS = ["cover", "left", "right"] as const;
 export type ImageKey = (typeof IMAGE_KEYS)[number];
 export type RecitalImages = Record<ImageKey, string>;
@@ -49,9 +56,7 @@ export const createRecital = (studentNames: string[]): Recital => ({
   name: `${new Date().getFullYear()}年 発表会`,
   solo: studentNames.map((name) => createEntry([name])),
   duet: [],
-  marginTop: 20,
-  marginBottom: 15,
-  marginSide: 12,
+  ...DEFAULT_MARGINS,
 });
 
 const toEntries = (value: unknown): ProgramEntry[] => {
@@ -73,9 +78,9 @@ export const toRecital = (data: DocumentData): Recital => ({
   name: data.name ?? "",
   solo: toEntries(data.solo),
   duet: toEntries(data.duet),
-  marginTop: Number(data.marginTop ?? 20),
-  marginBottom: Number(data.marginBottom ?? 15),
-  marginSide: Number(data.marginSide ?? 12),
+  marginTop: Number(data.marginTop ?? DEFAULT_MARGINS.marginTop),
+  marginBottom: Number(data.marginBottom ?? DEFAULT_MARGINS.marginBottom),
+  marginSide: Number(data.marginSide ?? DEFAULT_MARGINS.marginSide),
 });
 
 // ---- ページの割り振り ----
