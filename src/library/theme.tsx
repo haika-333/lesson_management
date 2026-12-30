@@ -34,4 +34,9 @@ export const theme = createTheme({
   shape: {
     borderRadius: 12,
   },
+  components: {
+    // 未入力の欄が入力済みに見えないよう、ラベルはいつも枠の上に置く
+    MuiInputLabel: { defaultProps: { shrink: true } },
+    MuiOutlinedInput: { defaultProps: { notched: true } },
+  },
 });
