@@ -84,7 +84,7 @@ export default function Student() {
       setSortOrder(sortOrder === "desc" ? "asc" : "desc");
     } else {
       setSortKey(key);
-      setSortOrder("desc");
+      setSortOrder("asc");
     }
   };
 

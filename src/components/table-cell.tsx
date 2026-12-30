@@ -44,11 +44,15 @@ export function SortableTableCell<K extends string>({
     <CustomTableCell sx={sx}>
       <TableSortLabel
         active={active}
-        direction={active ? order : "desc"}
+        direction={active ? order : "asc"}
         onClick={() => onSort(columnKey)}
         sx={{
           fontFamily: theme.typography.fontFamily,
           fontWeight: 600,
+          // 並べ替えられる列だと分かるよう、選んでいない列にも矢印を薄く出す
+          "&:not(.Mui-active):not(:hover) .MuiTableSortLabel-icon": {
+            opacity: 0.35,
+          },
         }}
       >
         {label}
