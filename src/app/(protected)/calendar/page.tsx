@@ -8,6 +8,7 @@ import { useAuth } from "@/app/context/auth-context";
 import Panel from "@/components/panel";
 import { CardTitle, SectionTitle } from "@/components/title";
 import { MainBtn } from "@/components/button";
+import { PageActions } from "@/components/page-actions";
 import { CustomPulldown } from "@/components/input";
 import { LessonCalendarHtml } from "@/components/lesson-calendar-html";
 import { ScaledPreview } from "@/components/scaled-preview";
@@ -219,18 +220,16 @@ export default function CalendarPage() {
           }}
         >
           ※
-          ダウンロードボタンを押すと印刷ダイアログが開きます。「PDFとして保存」を選んでください。
-          <br />※
           日付やURLがPDFに入る場合は、印刷ダイアログの「ヘッダーとフッター」をオフにしてください。
         </Typography>
       </Panel>
-      <Box sx={{ display: "flex", justifyContent: "center" }}>
+      <PageActions>
         <MainBtn
           label="PDFをダウンロード"
           sx={{ width: 240 }}
           onClick={handlePrint}
         />
-      </Box>
+      </PageActions>
     </Box>
   );
 }

@@ -31,6 +31,7 @@ import { AdapterDayjs } from "@mui/x-date-pickers/AdapterDayjs";
 import { jaJP } from "@mui/x-date-pickers/locales";
 import "dayjs/locale/ja";
 import { MainBtn, SubBtn } from "@/components/button";
+import { PageActions } from "@/components/page-actions";
 import { theme } from "@/library/theme";
 import {
   CustomCheckbox,
@@ -1088,15 +1089,7 @@ export default function StudentId() {
           </Typography>
         </Box>
       </Panel>
-      <Box
-        sx={{
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 1,
-        }}
-      >
+      <PageActions>
         {hasUnsavedChanges && !saving && (
           <Typography
             sx={{
@@ -1114,7 +1107,7 @@ export default function StudentId() {
           sx={{ width: 160 }}
           onClick={registData}
         />
-      </Box>
+      </PageActions>
       <LessonEditDialog
         lesson={editingLesson}
         onClose={() => setEditingLesson(null)}

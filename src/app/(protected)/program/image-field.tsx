@@ -76,12 +76,6 @@ export function ImageField({ label, value, onChange }: ImageFieldProps) {
         onChange={handleSelect}
       />
       <Box sx={{ display: "flex", gap: 0.5 }}>
-        <SubBtn
-          label={processing ? "処理中..." : value ? "変更" : "画像を選択"}
-          disabled={processing}
-          sx={BUTTON_SX}
-          onClick={() => fileInputRef.current?.click()}
-        />
         {value && (
           <DeleteBtn
             label="削除"
@@ -89,6 +83,12 @@ export function ImageField({ label, value, onChange }: ImageFieldProps) {
             onClick={() => onChange("")}
           />
         )}
+        <SubBtn
+          label={processing ? "処理中..." : value ? "変更" : "画像を選択"}
+          disabled={processing}
+          sx={BUTTON_SX}
+          onClick={() => fileInputRef.current?.click()}
+        />
       </Box>
       {error && (
         <Typography

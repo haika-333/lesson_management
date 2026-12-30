@@ -22,6 +22,7 @@ import { useAuth } from "@/app/context/auth-context";
 import Panel from "@/components/panel";
 import { CardTitle, SectionTitle } from "@/components/title";
 import { DeleteBtn, MainBtn, SubBtn } from "@/components/button";
+import { PageActions } from "@/components/page-actions";
 import { CustomPulldown, CustomTextField } from "@/components/input";
 import { LoadingBlock } from "@/components/loading";
 import { Notice } from "@/components/notice";
@@ -399,7 +400,7 @@ export default function ProgramPage() {
             value={savedRecitals.findIndex((item) => item.id === draft.id) + 1}
             disabled={busy}
             options={[
-              { id: 0, name: "新しく作る" },
+              { id: 0, name: "新規作成" },
               ...savedRecitals.map((item, index) => ({
                 id: index + 1,
                 name: item.recital.name,
@@ -537,25 +538,19 @@ export default function ProgramPage() {
         )}
         <Typography sx={{ ...NOTE_SX, marginTop: 2, marginBottom: 0 }}>
           ※
-          「PDFをダウンロード」を押すと印刷ダイアログが開きます。「PDFとして保存」を選んでください。
-          <br />※
           印刷するときは、両面印刷の「短辺とじ」と「実際のサイズ（100%）」を選んでください。
           <br />※
           挟む紙があるときは3ページ目からです。半分に切ると2部できるので、部数の半分だけ刷ってください。
         </Typography>
       </Panel>
 
-      <Box
-        sx={{
-          display: "flex",
-          justifyContent: "center",
-          flexWrap: "wrap",
-          gap: 2,
-        }}
+      <PageActions
+        deleteButton={
+          draft.id && (
+            <DeleteBtn label="削除" disabled={busy} onClick={handleDelete} />
+          )
+        }
       >
-        {draft.id && (
-          <DeleteBtn label="削除" disabled={busy} onClick={handleDelete} />
-        )}
         <SubBtn
           label="PDFをダウンロード"
           sx={{ width: 220 }}
@@ -567,7 +562,7 @@ export default function ProgramPage() {
           sx={{ width: 160 }}
           onClick={handleSave}
         />
-      </Box>
+      </PageActions>
       <Notice
         {...notice}
         onClose={() => setNotice((current) => ({ ...current, open: false }))}

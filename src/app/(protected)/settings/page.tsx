@@ -7,6 +7,7 @@ import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { CardTitle, SectionTitle } from "@/components/title";
 import { DeleteBtn, MainBtn, SubBtn } from "@/components/button";
+import { PageActions } from "@/components/page-actions";
 import { CustomTextField } from "@/components/input";
 import { Notice } from "@/components/notice";
 import { theme } from "@/library/theme";
@@ -212,6 +213,12 @@ export default function Settings() {
             onChange={handleLogoSelect}
           />
           <Box sx={{ display: "flex", gap: 1, flexWrap: "wrap" }}>
+            {logoDataUrl && (
+              <DeleteBtn
+                label="ロゴを削除"
+                onClick={() => setLogoDataUrl("")}
+              />
+            )}
             <SubBtn
               label={
                 logoProcessing
@@ -222,12 +229,6 @@ export default function Settings() {
               }
               onClick={() => fileInputRef.current?.click()}
             />
-            {logoDataUrl && (
-              <DeleteBtn
-                label="ロゴを削除"
-                onClick={() => setLogoDataUrl("")}
-              />
-            )}
           </Box>
           {logoError && (
             <Typography
@@ -243,16 +244,14 @@ export default function Settings() {
           )}
         </Box>
       </Panel>
-      <Box
-        sx={{ display: "flex", alignItems: "center", justifyContent: "center" }}
-      >
+      <PageActions>
         <MainBtn
           label={saving ? "保存中..." : "保存"}
           disabled={saving}
           sx={{ width: 160 }}
           onClick={handleSave}
         />
-      </Box>
+      </PageActions>
       <Notice
         open={snackbarOpen}
         message={

@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import { collection, doc, getDoc, onSnapshot } from "firebase/firestore";
 import { CardTitle } from "@/components/title";
 import { MainBtn, SubBtn } from "@/components/button";
+import { PageActions } from "@/components/page-actions";
 import { useRouter } from "next/navigation";
 import dayjs, { Dayjs } from "dayjs";
 import { theme } from "@/library/theme";
@@ -334,14 +335,13 @@ export default function Student() {
           </Typography>
         )}
       </Panel>
-      <Box
-        sx={{
-          display: "flex",
-          alignItems: "",
-          justifyContent: "center",
-          gap: 2,
-        }}
-      >
+      <PageActions>
+        <SubBtn
+          label="名簿を印刷"
+          sx={{ width: 160 }}
+          onClick={handlePrint}
+          disabled={activeStudents.length === 0}
+        />
         <MainBtn
           label="新規生徒登録"
           sx={{ width: 160 }}
@@ -349,13 +349,7 @@ export default function Student() {
             router.push("/student/0");
           }}
         />
-        <SubBtn
-          label="名簿を印刷"
-          sx={{ width: 160 }}
-          onClick={handlePrint}
-          disabled={activeStudents.length === 0}
-        />
-      </Box>
+      </PageActions>
 
       <RosterPrint students={activeStudents} classroomName={classroomName} />
     </Box>

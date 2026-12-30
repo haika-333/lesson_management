@@ -27,6 +27,7 @@ updated: 2026-05-30
 | ファイル                   | エクスポート                              | 用途                                   |
 | -------------------------- | ----------------------------------------- | -------------------------------------- |
 | `@/components/button`      | `MainBtn`, `SubBtn`, `DeleteBtn`           | 主要アクション / サブアクション / 削除（赤枠） |
+| `@/components/page-actions` | `PageActions`                             | 画面下の操作ボタンの並び（右下寄せ・メインが一番右・削除は左端） |
 | `@/components/input`       | `CustomTextField`, `CustomPulldown`, `CustomCheckbox` | テキスト入力 / プルダウン / チェックボックス |
 | `@/components/table-cell`  | `CustomTableCell` (default)               | テーブルセル                           |
 | `@/components/panel`       | `Panel` (default)                         | パネルレイアウト                       |
