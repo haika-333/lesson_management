@@ -16,7 +16,7 @@ import {
 import SearchRoundedIcon from "@mui/icons-material/SearchRounded";
 import { ChangeEvent } from "react";
 
-// 共通スタイル：白地・ソフトなベージュ枠・金色フォーカス
+// 共通スタイル：白地・グレーの枠・青のフォーカス
 const outlinedFieldSx = (rounded: boolean) => ({
   "& .MuiOutlinedInput-root": {
     backgroundColor: theme.palette.background.paper,

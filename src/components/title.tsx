@@ -13,7 +13,7 @@ export function CardTitle({ label }: CardTitleProps) {
         fontWeight: "bold",
         mb: 2,
         fontFamily: theme.typography.fontFamily,
-        color: "#4a3f5a",
+        color: theme.palette.text.primary,
       }}
     >
       {label}

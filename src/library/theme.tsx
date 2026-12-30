@@ -6,22 +6,22 @@ export const theme = createTheme({
   palette: {
     mode: "light",
     primary: {
-      main: "#262522", // 黒に近いチャコール（黒鍵のイメージ）
-      light: "#ddd8d0", // 温かいライトグレー（ホバー／淡い背景）
-      dark: "#111111", // ほぼ黒
+      main: "#1f3a5f", // 紺（ヘッダー・ボタン）
+      light: "#dde3ea", // 青みのライトグレー（区切り線／ホバー）
+      dark: "#152a47", // 濃い紺
     },
     secondary: {
-      main: "#c9a14a", // ブラスゴールド（差し色）
-      light: "#efe2bf", // 淡いゴールドベージュ
-      dark: "#a07c2e", // 深いゴールド
+      main: "#8496ab", // 青みのグレー（入力欄の枠）
+      light: "#e6eff9", // 淡い青（強調の背景）
+      dark: "#2563a8", // 青（リンク・文字だけのボタン）
     },
     background: {
-      default: "#f4eede", // 温かいクリーム地
-      paper: "#ffffff", // カードは白〜アイボリー
+      default: "#f3f5f8", // 青みのごく薄いグレー
+      paper: "#ffffff", // カードは白
     },
     text: {
-      primary: "#2b241b", // ダークウォームブラウン
-      secondary: "#6b5d49", // ソフトブラウン
+      primary: "#1f2933", // 黒に近いグレー
+      secondary: "#52606d", // グレー
     },
   },
   typography: {

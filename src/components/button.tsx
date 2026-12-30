@@ -42,18 +42,18 @@ export function MainBtn({ label, sx, disabled, startIcon, onClick }: BtnProps) {
 export function SubBtn({ label, sx, disabled, startIcon, onClick }: BtnProps) {
   const defaultSx: SxProps<Theme> = {
     backgroundColor: "#fff",
-    color: theme.palette.secondary.dark,
+    color: theme.palette.primary.main,
     padding: { xs: "8px 14px", sm: "12px 16px" },
     borderRadius: "20px",
-    border: `1.5px solid ${theme.palette.secondary.dark}`,
+    border: `1.5px solid ${theme.palette.primary.main}`,
     fontWeight: 600,
     fontFamily: theme.typography.fontFamily,
     fontSize: "1rem",
     textTransform: "none",
     transition: "all 0.3s ease",
     "&:hover": {
-      backgroundColor: theme.palette.secondary.light,
-      borderColor: theme.palette.secondary.dark,
+      backgroundColor: theme.palette.primary.light,
+      borderColor: theme.palette.primary.main,
     },
   };
 

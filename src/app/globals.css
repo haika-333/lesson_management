@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 :root {
-  --background: #f4eede; /* 温かいクリーム地 */
-  --foreground: #2b241b; /* ダークウォームブラウン */
+  --background: #f3f5f8; /* 青みのごく薄いグレー */
+  --foreground: #1f2933; /* 黒に近いグレー */
 }
 
 body {

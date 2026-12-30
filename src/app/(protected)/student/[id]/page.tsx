@@ -58,7 +58,7 @@ const DATE_INPUT_FORMAT = "YYYY-MM-DD";
 const LEAVE_MESSAGE =
   "保存していない変更があります。保存せずにこの画面を離れますか？";
 
-// カレンダーの日付の見た目。色はレッスンの種類（通常＝チャコール／単発＝ゴールド）、
+// カレンダーの日付の見た目。色はレッスンの種類（通常＝紺／単発＝オレンジ）、
 // 輪だけか塗りつぶしかは状態（輪＝これからの予定／塗り＝出席）で分ける。欠席は丸と同じ大きさの ×
 type DayMark = "scheduled" | "attended" | "absent";
 
@@ -89,13 +89,13 @@ function crossMark(color: string) {
 function getDayMarkStyle(mark: DayMark, countable: boolean): DayMarkStyle {
   const kindColor = countable
     ? theme.palette.primary.main
-    : theme.palette.secondary.main;
+    : theme.palette.warning.main;
   if (mark === "scheduled") {
     return {
       backgroundColor: theme.palette.background.paper,
       color: countable
         ? theme.palette.primary.main
-        : theme.palette.secondary.dark,
+        : theme.palette.warning.dark,
       border: `2px solid ${kindColor}`,
     };
   }
@@ -599,7 +599,7 @@ export default function StudentId() {
           backgroundSize: markStyle?.backgroundSize,
           backgroundPosition: markStyle?.backgroundPosition,
           backgroundRepeat: markStyle?.backgroundRepeat,
-          // MUI は今日を輪で囲むが、予定の輪と見分けがつかないので、今日は下線とゴールドの文字で表す
+          // MUI は今日を輪で囲むが、予定の輪と見分けがつかないので、今日は下線と青の文字で表す
           "&.MuiPickersDay-today": {
             borderColor: markStyle ? undefined : "transparent !important",
             textDecoration: "underline",
