@@ -6,7 +6,7 @@ import { db } from "@/firebase";
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { CardTitle, SectionTitle } from "@/components/title";
-import { MainBtn, SubBtn } from "@/components/button";
+import { DeleteBtn, MainBtn, SubBtn } from "@/components/button";
 import { CustomTextField } from "@/components/input";
 import { Notice } from "@/components/notice";
 import { theme } from "@/library/theme";
@@ -223,7 +223,10 @@ export default function Settings() {
               onClick={() => fileInputRef.current?.click()}
             />
             {logoDataUrl && (
-              <SubBtn label="ロゴを削除" onClick={() => setLogoDataUrl("")} />
+              <DeleteBtn
+                label="ロゴを削除"
+                onClick={() => setLogoDataUrl("")}
+              />
             )}
           </Box>
           {logoError && (

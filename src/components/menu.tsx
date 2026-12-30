@@ -22,6 +22,7 @@ import PianoRoundedIcon from "@mui/icons-material/PianoRounded";
 import SentimentSatisfiedAltRoundedIcon from "@mui/icons-material/SentimentSatisfiedAltRounded";
 import StorefrontRoundedIcon from "@mui/icons-material/StorefrontRounded";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
+import QueueMusicRoundedIcon from "@mui/icons-material/QueueMusicRounded";
 import LogoutIcon from "@mui/icons-material/Logout";
 import { useRouter } from "next/navigation";
 import { theme } from "@/library/theme";
@@ -129,6 +130,11 @@ const menuList = [
     text: "カレンダー作成",
     icon: <CalendarMonthRoundedIcon />,
     link: "/calendar",
+  },
+  {
+    text: "プログラム作成",
+    icon: <QueueMusicRoundedIcon />,
+    link: "/program",
   },
   {
     text: "教室設定",

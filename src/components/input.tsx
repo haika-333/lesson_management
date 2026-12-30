@@ -1,5 +1,6 @@
 import { theme } from "@/library/theme";
 import {
+  Autocomplete,
   TextField,
   SxProps,
   Box,
@@ -52,6 +53,7 @@ interface CustomTextFieldProps {
   required?: boolean;
   search?: boolean;
   placeholder?: string;
+  size?: "small" | "medium";
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
 }
 
@@ -66,6 +68,7 @@ export function CustomTextField({
   required,
   search,
   placeholder,
+  size,
   onChange,
 }: CustomTextFieldProps) {
   const renderedLabel = required ? (
@@ -87,6 +90,7 @@ export function CustomTextField({
       name={name}
       value={value}
       type={type}
+      size={size}
       error={error}
       helperText={helperText}
       slotProps={
@@ -107,6 +111,39 @@ export function CustomTextField({
       sx={{ ...outlinedFieldSx(!!search), ...sx }}
       onChange={onChange}
       fullWidth
+    />
+  );
+}
+
+interface SuggestTextFieldProps {
+  label: string;
+  value: string;
+  // 候補。選んでも、候補にない文字を打ってもよい
+  options: string[];
+  onChange: (value: string) => void;
+}
+
+// 候補から選べて、自由にも打てる小さめの入力欄
+export function SuggestTextField({
+  label,
+  value,
+  options,
+  onChange,
+}: SuggestTextFieldProps) {
+  return (
+    <Autocomplete
+      freeSolo
+      fullWidth
+      size="small"
+      options={options}
+      value={value}
+      inputValue={value}
+      onInputChange={(_event, nextValue) => {
+        if (nextValue !== value) onChange(nextValue);
+      }}
+      renderInput={(params) => (
+        <TextField {...params} label={label} sx={outlinedFieldSx(false)} />
+      )}
     />
   );
 }

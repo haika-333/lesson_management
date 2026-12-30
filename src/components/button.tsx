@@ -1,14 +1,16 @@
 import { theme } from "@/library/theme";
-import { Button, SxProps, Theme } from "@mui/material";
+import { alpha, Button, SxProps, Theme } from "@mui/material";
+import { ReactNode } from "react";
 
 interface BtnProps {
   label: string;
   sx?: SxProps<Theme>;
   disabled?: boolean;
+  startIcon?: ReactNode; // 文字の前に付けるアイコン
   onClick: () => void;
 }
 
-export function MainBtn({ label, sx, disabled, onClick }: BtnProps) {
+export function MainBtn({ label, sx, disabled, startIcon, onClick }: BtnProps) {
   const defaultSx: SxProps<Theme> = {
     backgroundColor: theme.palette.primary.main,
     color: "#fff",
@@ -29,6 +31,7 @@ export function MainBtn({ label, sx, disabled, onClick }: BtnProps) {
       variant="contained"
       onClick={onClick}
       disabled={disabled}
+      startIcon={startIcon}
       sx={{ ...(defaultSx as object), ...(sx as object) }}
     >
       {label}
@@ -36,7 +39,7 @@ export function MainBtn({ label, sx, disabled, onClick }: BtnProps) {
   );
 }
 
-export function SubBtn({ label, sx, disabled, onClick }: BtnProps) {
+export function SubBtn({ label, sx, disabled, startIcon, onClick }: BtnProps) {
   const defaultSx: SxProps<Theme> = {
     backgroundColor: "#fff",
     color: theme.palette.secondary.dark,
@@ -59,9 +62,26 @@ export function SubBtn({ label, sx, disabled, onClick }: BtnProps) {
       variant="outlined"
       onClick={onClick}
       disabled={disabled}
+      startIcon={startIcon}
       sx={{ ...(defaultSx as object), ...(sx as object) }}
     >
       {label}
     </Button>
+  );
+}
+
+// 削除など、消す操作のための赤枠のボタン。形は SubBtn とそろえる
+export function DeleteBtn({ sx, ...props }: BtnProps) {
+  const dangerSx: SxProps<Theme> = {
+    color: theme.palette.error.main,
+    borderColor: theme.palette.error.main,
+    "&:hover": {
+      backgroundColor: alpha(theme.palette.error.main, 0.08),
+      borderColor: theme.palette.error.dark,
+    },
+  };
+
+  return (
+    <SubBtn {...props} sx={{ ...(dangerSx as object), ...(sx as object) }} />
   );
 }

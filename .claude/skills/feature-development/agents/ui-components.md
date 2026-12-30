@@ -26,7 +26,7 @@ updated: 2026-05-30
 
 | ファイル                   | エクスポート                              | 用途                                   |
 | -------------------------- | ----------------------------------------- | -------------------------------------- |
-| `@/components/button`      | `MainBtn`, `SubBtn`                        | 主要アクション / サブアクション        |
+| `@/components/button`      | `MainBtn`, `SubBtn`, `DeleteBtn`           | 主要アクション / サブアクション / 削除（赤枠） |
 | `@/components/input`       | `CustomTextField`, `CustomPulldown`, `CustomCheckbox` | テキスト入力 / プルダウン / チェックボックス |
 | `@/components/table-cell`  | `CustomTableCell` (default)               | テーブルセル                           |
 | `@/components/panel`       | `Panel` (default)                         | パネルレイアウト                       |
@@ -39,7 +39,7 @@ updated: 2026-05-30
 
 props の詳細は実ファイルを Read すること。以下は頻出のみ。
 
-### MainBtn / SubBtn — `@/components/button`
+### MainBtn / SubBtn / DeleteBtn — `@/components/button`
 
 | prop       | 型                       | 必須 | 説明                 |
 | ---------- | ------------------------ | ---- | -------------------- |
